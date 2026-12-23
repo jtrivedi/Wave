@@ -49,7 +49,7 @@ public class SpringAnimator<T: SpringInterpolatable>: AnimatorProviding {
      */
     public var spring: Spring {
         didSet {
-            if state == .running, spring != oldValue || spring.dampingCoefficient != oldValue.dampingCoefficient {
+            if state == .running, spring != oldValue {
                 hasNewInputs = true
             }
         }
@@ -257,7 +257,7 @@ public class SpringAnimator<T: SpringInterpolatable>: AnimatorProviding {
         guard state == .running else { return false }
         guard let settings = AnimationController.shared.currentAnimationParameters,
               settings.mode == .animated else { return true }
-        return spring != settings.spring || spring.dampingCoefficient != settings.spring.dampingCoefficient
+        return spring != settings.spring
     }
 
     // The controller retains the spring while it runs. Its view or layer can go

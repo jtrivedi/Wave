@@ -370,6 +370,18 @@ final class SpringTests: XCTestCase {
         XCTAssertEqual(a, b)
     }
 
+    func testEqualityIncludesTheDampingAppliedToMotion() {
+        let byResponse = Spring(dampingRatio: 1, response: 0.2)
+        let byStiffness = Spring(dampingRatio: 1, stiffness: byResponse.stiffness)
+        XCTAssertEqual(byResponse.response, byStiffness.response)
+        XCTAssertNotEqual(byResponse.dampingCoefficient, byStiffness.dampingCoefficient)
+        XCTAssertNotEqual(byResponse, byStiffness)
+
+        let immediate = Spring(dampingRatio: 0, response: 0)
+        XCTAssertEqual(immediate, immediate)
+        XCTAssertEqual(immediate.dampingCoefficient, 0)
+    }
+
     func testSpringCalculationPerformance() throws {
         // This is an example of a performance test case.
         self.measure {

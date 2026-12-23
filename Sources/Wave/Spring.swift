@@ -125,7 +125,10 @@ public class Spring: Equatable {
     // MARK: - Equatable
 
     public static func == (lhs: Spring, rhs: Spring) -> Bool {
-        lhs.dampingRatio == rhs.dampingRatio && lhs.response == rhs.response && lhs.mass == rhs.mass
+        // The response initializer softens high damping. Two springs with the
+        // same nominal inputs can therefore have different equations of motion.
+        lhs.dampingRatio == rhs.dampingRatio && lhs.response == rhs.response &&
+            lhs.mass == rhs.mass && lhs.dampingCoefficient == rhs.dampingCoefficient
     }
 
     static func stiffness(response: CGFloat, mass: CGFloat) -> CGFloat {
@@ -137,7 +140,7 @@ public class Spring: Equatable {
     }
 
     static func dampingCoefficient(dampingRatio: CGFloat, response: CGFloat, mass: CGFloat) -> CGFloat {
-        4.0 * .pi * dampingRatio * mass / response
+        dampingRatio == 0 ? 0 : 4.0 * .pi * dampingRatio * mass / response
     }
 
     static let logOfSettlingPercentage = log(Spring.DefaultSettlingPercentage)
