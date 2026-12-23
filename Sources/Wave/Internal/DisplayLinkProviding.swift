@@ -66,7 +66,7 @@ import CoreVideo
 class CVDisplayLinkProvider: DisplayLinkProviding {
 
     let frameCallback: DisplayLinkCallback
-    var displayLinkProvider: CVDisplayLink?
+    private(set) var displayLinkProvider: CVDisplayLink?
     var isRunning: Bool {
         guard let displayLinkProvider = displayLinkProvider else { return false }
         return CVDisplayLinkIsRunning(displayLinkProvider)
@@ -77,24 +77,36 @@ class CVDisplayLinkProvider: DisplayLinkProviding {
     }
 
     func start() {
-        CVDisplayLinkCreateWithActiveCGDisplays(&displayLinkProvider)
+        guard !isRunning else { return }
 
-        if let displayLinkProvider = displayLinkProvider {
-            CVDisplayLinkSetOutputHandler(displayLinkProvider, { [weak self] (_, inNow, inOutputTime, _, _) -> CVReturn in
-                let dt = inOutputTime.pointee.timeInterval - inNow.pointee.timeInterval
-                self?.frameCallback(dt)
+        var candidate: CVDisplayLink?
+        guard CVDisplayLinkCreateWithActiveCGDisplays(&candidate) == kCVReturnSuccess,
+              let link = candidate else { return }
+
+        // Core Video calls us on its own thread. Coalesce pending frames without
+        // waiting for the main thread, where Wave's settings and animations live.
+        let pending = DispatchSemaphore(value: 1)
+        let status = CVDisplayLinkSetOutputHandler(link) { [weak self] sender, now, output, _, _ in
+            let dt = output.pointee.timeInterval - now.pointee.timeInterval
+            guard dt.isFinite, dt > 0, pending.wait(timeout: .now()) == .success else {
                 return kCVReturnSuccess
-            })
-            CVDisplayLinkStart(displayLinkProvider)
+            }
+
+            DispatchQueue.main.async {
+                pending.signal()
+                guard let self = self, self.displayLinkProvider === sender else { return }
+                self.frameCallback(dt)
+            }
+            return kCVReturnSuccess
         }
+        guard status == kCVReturnSuccess, CVDisplayLinkStart(link) == kCVReturnSuccess else { return }
+        displayLinkProvider = link
     }
 
     func stop() {
-        if let displayLinkProvider = displayLinkProvider {
-            CVDisplayLinkStop(displayLinkProvider)
-        }
-
+        guard let link = displayLinkProvider else { return }
         displayLinkProvider = nil
+        CVDisplayLinkStop(link)
     }
 }
 

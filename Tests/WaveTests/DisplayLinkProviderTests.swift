@@ -67,4 +67,79 @@ final class DisplayLinkProviderTests: XCTestCase {
         XCTAssertFalse(provider.isRunning)
     }
 }
+#elseif os(macOS)
+import CoreGraphics
+import CoreVideo
+
+final class DisplayLinkProviderTests: XCTestCase {
+    override func setUpWithError() throws {
+        try super.setUpWithError()
+        var displays: UInt32 = 0
+        try XCTSkipUnless(CGGetActiveDisplayList(0, nil, &displays) == .success && displays > 0,
+                          "Core Video needs an active display")
+    }
+
+    func testStartKeepsOneActiveCoreVideoLink() throws {
+        let provider = CVDisplayLinkProvider { _ in }
+        defer { provider.stop() }
+        provider.start()
+        let first = try XCTUnwrap(provider.displayLinkProvider)
+        defer {
+            if CVDisplayLinkIsRunning(first) { CVDisplayLinkStop(first) }
+        }
+        XCTAssertTrue(provider.isRunning)
+        provider.start()
+        XCTAssertTrue(first === provider.displayLinkProvider)
+        provider.stop()
+        provider.stop()
+        XCTAssertFalse(provider.isRunning)
+        XCTAssertFalse(CVDisplayLinkIsRunning(first))
+
+        provider.start()
+        XCTAssertTrue(provider.isRunning)
+        XCTAssertFalse(first === provider.displayLinkProvider)
+    }
+
+    func testCoreVideoCallbackCanStartAnotherBlockAndRestart() {
+        let finished = expectation(description: "First and second runs")
+        finished.expectedFulfillmentCount = 2
+        let animator = SpringAnimator<CGFloat>(spring: .defaultAnimated, value: 0, target: 1)
+        var callbacks: [CGFloat] = []
+        animator.completion = { [unowned animator] event in
+            guard case .finished(let value) = event else { return }
+            XCTAssertTrue(Thread.isMainThread)
+            Wave.animate(withSpring: .defaultNonAnimated) {} completion: { ok, retargeted in
+                XCTAssertTrue(ok)
+                XCTAssertFalse(retargeted)
+                callbacks.append(value)
+                finished.fulfill()
+            }
+            if value == 1 {
+                animator.target = 2
+                animator.start()
+                animator.startTime? -= animator.settlingTime
+            }
+        }
+        animator.start()
+        animator.startTime? -= animator.settlingTime
+        wait(for: [finished], timeout: 2)
+        XCTAssertEqual(callbacks, [1, 2])
+        XCTAssertEqual(animator.state, .inactive)
+        XCTAssertFalse(AnimationController.shared.displayLinkProvider.isRunning)
+    }
+
+    func testCoreVideoDeliversFramesOnTheMainThread() {
+        let delivered = expectation(description: "Core Video frame")
+        delivered.assertForOverFulfill = false
+        let provider = CVDisplayLinkProvider { dt in
+            XCTAssertTrue(Thread.isMainThread)
+            XCTAssertTrue(dt.isFinite)
+            XCTAssertGreaterThan(dt, 0)
+            delivered.fulfill()
+        }
+        defer { provider.stop() }
+        provider.start()
+        wait(for: [delivered], timeout: 2)
+    }
+}
 #endif
