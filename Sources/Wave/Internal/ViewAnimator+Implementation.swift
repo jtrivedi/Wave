@@ -272,6 +272,12 @@ extension ViewAnimator {
     ) where T.ValueType == T {
         AnimationController.shared.withPropertySettings { settings in
             let current = view.animators[type] as? SpringAnimator<T>
+            if settings.mode == .nonAnimated, current == nil {
+                // Use the same value conversion as a spring. The block owns completion.
+                AnimationController.shared.withoutImplicitAnimations { update(target) }
+                return
+            }
+
             let animation = current ?? SpringAnimator<T>(spring: settings.spring, value: initialValue, target: target)
             animation.configure(withSettings: settings)
             if let velocity = velocity {

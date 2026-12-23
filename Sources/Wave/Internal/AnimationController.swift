@@ -119,7 +119,7 @@ internal class AnimationController {
         }
     }
 
-    private func withoutImplicitAnimations(_ updates: () -> Void) {
+    func withoutImplicitAnimations(_ updates: () -> Void) {
         // A caller may already have disabled actions. Keep its other transaction settings isolated.
         CATransaction.begin()
         CATransaction.setDisableActions(true)

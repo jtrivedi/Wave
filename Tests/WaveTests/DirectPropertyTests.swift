@@ -61,13 +61,61 @@ final class DirectPropertyTests: XCTestCase {
     #if os(iOS)
     private final class ObservedView: UIView {
         var reads = 0
+        var writes: [(cached: Bool, disabled: Bool)] = []
         override var center: CGPoint {
             get {
                 reads += 1
                 return super.center
             }
-            set { super.center = newValue }
+            set {
+                writes.append((animators[.frameCenter] != nil, CATransaction.disableActions()))
+                super.center = newValue
+            }
         }
+    }
+
+    func testImmediateCenterWritesNeedNoTemporaryAnimator() {
+        let view = ObservedView()
+        view.animator.center = CGPoint(x: 10, y: 20)
+        var finished = 0
+        Wave.animate(withSpring: .defaultAnimated, mode: .nonAnimated) {
+            view.animator.center = CGPoint(x: 30, y: 40)
+            XCTAssertEqual(finished, 0)
+        } completion: { ok, retargeted in
+            XCTAssertTrue(ok)
+            XCTAssertFalse(retargeted)
+            XCTAssertEqual(view.center, CGPoint(x: 30, y: 40))
+            finished += 1
+        }
+        XCTAssertEqual(finished, 1)
+        XCTAssertEqual(view.writes.map { $0.cached }, [false, false])
+        XCTAssertTrue(view.writes.allSatisfy { $0.disabled })
+        XCTAssertTrue(view.animators.isEmpty)
+    }
+
+    func testImmediateViewGeometryPreservesTransformComponents() {
+        let view = UIView()
+        view.animator.bounds = CGRect(x: 1, y: 2, width: 50, height: 40)
+        view.transform = CGAffineTransform(a: 1, b: 0.3, c: 0.4, d: 1, tx: 8, ty: 9)
+        view.animator.scale = CGPoint(x: -1, y: 1.5)
+        XCTAssertEqual(view.transform, CGAffineTransform(a: 0, b: 0.3, c: 0.4, d: 1.5, tx: 8, ty: 9))
+        view.animator.translation = CGPoint(x: -19, y: 12)
+        XCTAssertEqual(view.transform, CGAffineTransform(a: 0, b: 0.3, c: 0.4, d: 1.5, tx: -19, ty: 12))
+        XCTAssertEqual(view.bounds, CGRect(x: 1, y: 2, width: 50, height: 40))
+        XCTAssertTrue(view.animators.isEmpty)
+    }
+
+    func testImmediateViewColorUsesTheSameResolvedComponentsAsASpring() {
+        let view = UIView()
+        let dynamic = UIColor { $0.userInterfaceStyle == .dark ? .blue : .red }
+        UITraitCollection(userInterfaceStyle: .light).performAsCurrent {
+            view.animator.backgroundColor = dynamic
+        }
+        let dark = UITraitCollection(userInterfaceStyle: .dark)
+        XCTAssertEqual(view.backgroundColor?.resolvedColor(with: dark).rgbaComponents, UIColor.red.rgbaComponents)
+        view.animator.backgroundColor = .clear
+        XCTAssertEqual(view.backgroundColor?.rgbaComponents, UIColor.red.withAlphaComponent(0).rgbaComponents)
+        XCTAssertTrue(view.animators.isEmpty)
     }
 
     func testImplicitViewWritesDoNotRepeatThePropertyLookup() {
