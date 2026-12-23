@@ -304,11 +304,13 @@ extension ViewAnimator {
             }
 
             let initialValue = CGPoint(x: view.transform.a, y: view.transform.d)
+            let current = runningScaleAnimator
+            // A live spring may still need to be stopped or given new settings.
+            guard current != nil || initialValue != newValue else { return }
+
             let targetValue = newValue
-
             let animationType = AnimatableProperty.scale
-
-            let animation = (runningScaleAnimator ?? SpringAnimator<CGPoint>(spring: settings.spring, value: initialValue, target: targetValue))
+            let animation = current ?? SpringAnimator<CGPoint>(spring: settings.spring, value: initialValue, target: targetValue)
             animation.configure(withSettings: settings)
 
             animation.target = targetValue

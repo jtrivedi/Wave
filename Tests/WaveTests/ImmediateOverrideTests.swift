@@ -137,5 +137,74 @@ final class ImmediateOverrideTests: XCTestCase {
         checkOverride(UIColor.blue.cgColor, set: { $0.layer.animator.shadowColor = $1 },
                       read: { $0.layer.shadowColor ?? UIColor.clear.cgColor })
     }
+
+    func testIdleScaleWriteSkipsWorkButStillCompletes() {
+        let view = UIView()
+        var completions = 0
+        Wave.animate(withSpring: .defaultAnimated) {
+            view.animator.scale = CGPoint(x: 1, y: 1)
+        } completion: { finished, retargeted in
+            XCTAssertTrue(finished)
+            XCTAssertFalse(retargeted)
+            completions += 1
+        }
+
+        XCTAssertTrue(view.animators.isEmpty)
+        XCTAssertEqual(completions, 1)
+    }
+
+    func testRunningScaleCanSnapToItsCurrentTarget() {
+        checkOverride(CGPoint(x: 2, y: 3), set: { $0.animator.scale = $1 },
+                      read: { CGPoint(x: $0.transform.a, y: $0.transform.d) })
+    }
+
+    func testSameScaleTargetCanChangeAnActiveSpring() throws {
+        let view = UIView()
+        let target = CGPoint(x: 2, y: 3)
+        Wave.animate(withSpring: .defaultAnimated) { view.animator.scale = target }
+        let animator = try XCTUnwrap(view.animators[.scale] as? SpringAnimator<CGPoint>)
+        animator.updateAnimation(dt: dt)
+        let velocity = animator.velocity
+
+        Wave.animate(withSpring: .defaultInteractive) { view.animator.scale = target }
+
+        XCTAssertEqual(animator.spring, .defaultInteractive)
+        XCTAssertEqual(animator.velocity, velocity)
+        view.animator.scale = target
+    }
+
+    func testUnderdampedMotionContinuesWithoutAnImmediateWrite() throws {
+        let view = UIView()
+        let spring = Spring(dampingRatio: 0.45, response: 0.5)
+        var completions = 0
+        Wave.animate(withSpring: spring) {
+            view.animator.center = CGPoint(x: 100, y: 0)
+            view.animator.scale = CGPoint(x: 2, y: 2)
+        } completion: { finished, retargeted in
+            XCTAssertTrue(finished)
+            XCTAssertFalse(retargeted)
+            completions += 1
+        }
+
+        let center = try XCTUnwrap(view.animators[.frameCenter] as? SpringAnimator<CGPoint>)
+        let scale = try XCTUnwrap(view.animators[.scale] as? SpringAnimator<CGPoint>)
+        var overshot = false
+        var returned = false
+        for _ in 0..<36 {
+            AnimationController.shared.updateAnimations(dt: dt)
+            if view.center.x > 100 && view.transform.a > 2 { overshot = true }
+            if overshot && view.center.x < 100 && view.transform.a < 2 { returned = true }
+        }
+
+        XCTAssertTrue(overshot)
+        XCTAssertTrue(returned)
+        XCTAssertEqual(completions, 0)
+        center.startTime? -= center.settlingTime
+        scale.startTime? -= scale.settlingTime
+        AnimationController.shared.updateAnimations(dt: dt)
+        XCTAssertEqual(view.center.x, 100)
+        XCTAssertEqual(view.transform.a, 2)
+        XCTAssertEqual(completions, 1)
+    }
 }
 #endif
