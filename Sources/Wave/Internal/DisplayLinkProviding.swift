@@ -7,7 +7,7 @@
 
 import Foundation
 
-typealias DisplayLinkCallback = ((_ dt: TimeInterval) -> Void)
+typealias DisplayLinkCallback = (_ dt: TimeInterval, _ frameTarget: TimeInterval) -> Void
 
 protocol DisplayLinkProviding {
     var isRunning: Bool { get }
@@ -56,7 +56,7 @@ class CADisplayLinkProvider: DisplayLinkProviding {
         guard sender === displayLinkProvider else { return }
 
         let dt = sender.targetTimestamp - sender.timestamp
-        self.frameCallback(dt)
+        self.frameCallback(dt, sender.targetTimestamp)
     }
 }
 
@@ -87,7 +87,9 @@ class CVDisplayLinkProvider: DisplayLinkProviding {
         // waiting for the main thread, where Wave's settings and animations live.
         let pending = DispatchSemaphore(value: 1)
         let status = CVDisplayLinkSetOutputHandler(link) { [weak self] sender, now, output, _, _ in
-            let dt = output.pointee.timeInterval - now.pointee.timeInterval
+            let frameTarget = output.pointee.timeInterval
+            let period = TimeInterval(output.pointee.videoRefreshPeriod) / TimeInterval(output.pointee.videoTimeScale)
+            let dt = period > 0 ? period : frameTarget - now.pointee.timeInterval
             guard dt.isFinite, dt > 0, pending.wait(timeout: .now()) == .success else {
                 return kCVReturnSuccess
             }
@@ -95,7 +97,7 @@ class CVDisplayLinkProvider: DisplayLinkProviding {
             DispatchQueue.main.async {
                 pending.signal()
                 guard let self = self, self.displayLinkProvider === sender else { return }
-                self.frameCallback(dt)
+                self.frameCallback(dt, frameTarget)
             }
             return kCVReturnSuccess
         }

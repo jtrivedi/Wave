@@ -104,7 +104,7 @@ final class PropertyStartTests: XCTestCase {
         let target = CGPoint(x: 2, y: 2)
         Wave.animate(withSpring: .defaultAnimated) { view.animator.scale = target }
         let scale = try XCTUnwrap(view.animators[.scale] as? SpringAnimator<CGPoint>)
-        scale.startTime? -= Spring.defaultInteractive.settlingDuration
+        scale.runningTime? += Spring.defaultInteractive.settlingDuration
         var completions = 0
         Wave.animate(withSpring: .defaultInteractive) {
             view.animator.scale = target

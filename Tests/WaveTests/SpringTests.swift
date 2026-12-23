@@ -93,7 +93,7 @@ final class SpringTests: XCTestCase {
             }
 
             XCTAssertEqual(animator.state, .ended)
-            XCTAssertNil(animator.startTime)
+            XCTAssertNil(animator.runningTime)
             XCTAssertEqual(animator.velocity, .zero)
             finishedValues.append(value)
 
@@ -106,7 +106,7 @@ final class SpringTests: XCTestCase {
 
         func finishCurrentRun() {
             // Advance to the final frame without waiting on the display link.
-            animator.startTime? -= animator.settlingTime
+            animator.runningTime? += animator.settlingTime
             animator.updateAnimation(dt: dt)
         }
 
@@ -132,14 +132,14 @@ final class SpringTests: XCTestCase {
         XCTAssertEqual(animator.value, 0)
         XCTAssertEqual(animator.target, 1)
         XCTAssertEqual(animator.state, .ended)
-        XCTAssertNil(animator.startTime)
+        XCTAssertNil(animator.runningTime)
         XCTAssertEqual(animator.velocity, .zero)
 
         animator.velocity = 7
         animator.start()
 
         XCTAssertEqual(animator.state, .running)
-        XCTAssertNotNil(animator.startTime)
+        XCTAssertNotNil(animator.runningTime)
         XCTAssertEqual(animator.velocity, 7)
         animator.stop()
     }
@@ -200,13 +200,13 @@ final class SpringTests: XCTestCase {
         }
 
         animator.start()
-        animator.startTime? -= animator.settlingTime
+        animator.runningTime? += animator.settlingTime
         animator.updateAnimation(dt: dt)
         XCTAssertTrue(finishedValues.isEmpty)
         XCTAssertEqual(animator.state, .running)
         XCTAssertEqual(animator.target, 2)
 
-        animator.startTime? -= animator.settlingTime
+        animator.runningTime? += animator.settlingTime
         animator.updateAnimation(dt: dt)
         XCTAssertEqual(finishedValues, [2])
         XCTAssertEqual(animator.value, 2)
@@ -265,7 +265,7 @@ final class SpringTests: XCTestCase {
             animator.velocity = 24
         }
         animator.start()
-        animator.startTime? -= animator.settlingTime
+        animator.runningTime? += animator.settlingTime
         animator.updateAnimation(dt: dt)
         AnimationController.shared.updateAnimations(dt: dt)
 

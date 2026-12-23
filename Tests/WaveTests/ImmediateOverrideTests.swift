@@ -100,12 +100,12 @@ final class ImmediateOverrideTests: XCTestCase {
         let spring = try XCTUnwrap(view.animators[.frameCenter] as? SpringAnimator<CGPoint>)
         spring.updateAnimation(dt: dt)
         let velocity = spring.velocity
-        let startTime = spring.startTime
+        let runningTime = spring.runningTime
 
         Wave.animate(withSpring: .defaultAnimated) { view.animator.center = target }
 
         XCTAssertEqual(spring.velocity, velocity)
-        XCTAssertEqual(spring.startTime, startTime)
+        XCTAssertEqual(spring.runningTime, runningTime)
         XCTAssertEqual(completions, 0)
         view.animator.center = .zero
     }
@@ -199,8 +199,8 @@ final class ImmediateOverrideTests: XCTestCase {
         XCTAssertTrue(overshot)
         XCTAssertTrue(returned)
         XCTAssertEqual(completions, 0)
-        center.startTime? -= center.settlingTime
-        scale.startTime? -= scale.settlingTime
+        center.runningTime? += center.settlingTime
+        scale.runningTime? += scale.settlingTime
         AnimationController.shared.updateAnimations(dt: dt)
         XCTAssertEqual(view.center.x, 100)
         XCTAssertEqual(view.transform.a, 2)

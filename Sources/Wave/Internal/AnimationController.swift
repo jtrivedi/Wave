@@ -21,16 +21,16 @@ internal class AnimationController {
 
     static let shared = AnimationController()
 
-    lazy var displayLinkProvider: DisplayLinkProviding = DisplayLinkProvider { [weak self] dt in
-        self?.updateAnimations(dt: dt)
+    lazy var displayLinkProvider: DisplayLinkProviding = DisplayLinkProvider { [weak self] dt, frameTarget in
+        self?.updateAnimations(dt: dt, frameTarget: frameTarget)
     }
 
-    func updateAnimations(dt: TimeInterval) {
+    func updateAnimations(dt: TimeInterval, frameTarget: TimeInterval? = nil) {
         // A callback can stop, restart or add animators. New ones already get a zero-time update.
         let scheduled = animations.values
         withoutImplicitAnimations {
             for animation in scheduled where animation.state == .running {
-                animation.updateAnimation(dt: dt)
+                animation.updateAnimation(dt: dt, frameTarget: frameTarget)
             }
         }
 
@@ -87,7 +87,7 @@ internal class AnimationController {
 
     func runPropertyAnimation(_ animation: AnimatorProviding) {
         withoutImplicitAnimations {
-            animation.updateAnimation(dt: .zero)
+            animation.updateAnimation(dt: .zero, frameTarget: nil)
         }
 
         // Decide after callbacks. Even an immediate finish can start another run.

@@ -85,7 +85,7 @@ final class AnimationGroupTests: XCTestCase {
     }
 
     private func finish<T>(_ animator: SpringAnimator<T>) {
-        animator.startTime? -= animator.settlingTime
+        animator.runningTime? += animator.settlingTime
         animator.updateAnimation(dt: 1.0 / 60.0)
     }
 

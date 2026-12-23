@@ -20,7 +20,9 @@ final class AnimationControllerTests: XCTestCase {
         controller.updateAnimations(dt: dt)
         XCTAssertEqual(controller.scheduledAnimationCount, 0)
         original = controller.displayLinkProvider
-        link = CountingDisplayLink { [controller] dt in controller.updateAnimations(dt: dt) }
+        link = CountingDisplayLink { [controller] dt, frameTarget in
+            controller.updateAnimations(dt: dt, frameTarget: frameTarget)
+        }
         controller.displayLinkProvider = link
     }
 
@@ -79,7 +81,7 @@ final class AnimationControllerTests: XCTestCase {
         XCTAssertEqual(link.starts, 1)
         XCTAssertEqual(controller.scheduledAnimationCount, 1)
 
-        animator.startTime? -= animator.settlingTime
+        animator.runningTime? += animator.settlingTime
         link.tick(dt)
         XCTAssertEqual(finishes, [1, 2])
         XCTAssertEqual(link.stops, 1)
@@ -109,14 +111,14 @@ final class AnimationControllerTests: XCTestCase {
             }
         }
         animator.start()
-        animator.startTime? -= animator.settlingTime
+        animator.runningTime? += animator.settlingTime
         link.tick(dt)
 
         XCTAssertEqual(animator.state, .running)
         XCTAssertEqual(controller.scheduledAnimationCount, 1)
         XCTAssertEqual(link.starts, 1)
         XCTAssertEqual(link.stops, 0)
-        animator.startTime? -= animator.settlingTime
+        animator.runningTime? += animator.settlingTime
         link.tick(dt)
         XCTAssertEqual(animator.value, 2)
         XCTAssertEqual(animator.state, .inactive)
@@ -175,7 +177,7 @@ final class AnimationControllerTests: XCTestCase {
         XCTAssertEqual(events, ["retarget"])
         XCTAssertTrue(link.isRunning)
 
-        animator.startTime? -= animator.settlingTime
+        animator.runningTime? += animator.settlingTime
         link.tick(dt)
         XCTAssertEqual(animator.value, 0)
         XCTAssertEqual(events, ["retarget", "finish"])
@@ -233,6 +235,7 @@ final class AnimationControllerTests: XCTestCase {
 
 private final class CountingDisplayLink: DisplayLinkProviding {
     private let callback: DisplayLinkCallback
+    private var timestamp: TimeInterval = 0
     private(set) var isRunning = false
     private(set) var starts = 0
     private(set) var stops = 0
@@ -252,6 +255,7 @@ private final class CountingDisplayLink: DisplayLinkProviding {
     }
 
     func tick(_ dt: TimeInterval) {
-        if isRunning { callback(dt) }
+        timestamp += dt
+        if isRunning { callback(dt, timestamp) }
     }
 }

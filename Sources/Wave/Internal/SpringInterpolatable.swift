@@ -14,6 +14,8 @@ public protocol SpringInterpolatable: Equatable {
 
     var scaledIntegral: Self { get }
 
+    /// Advance the value and velocity by one simulation step. A delayed display frame
+    /// can require multiple steps before the animator publishes its value once.
     static func updateValue(spring: Spring, value: ValueType, target: ValueType, velocity: VelocityType, dt: TimeInterval) -> (value: ValueType, velocity: VelocityType)
 }
 

@@ -12,7 +12,7 @@ internal protocol AnimatorProviding {
 
     var state: AnimatorState { get }
 
-    func updateAnimation(dt: TimeInterval)
+    func updateAnimation(dt: TimeInterval, frameTarget: TimeInterval?)
 
     func start()
     func stop(immediately: Bool)

@@ -11,7 +11,7 @@ import UIKit
 
 final class DisplayLinkProviderTests: XCTestCase {
     func testStartingTwiceKeepsOneLinkAndStoppingTwiceIsSafe() throws {
-        let provider = CADisplayLinkProvider { _ in }
+        let provider = CADisplayLinkProvider { _, _ in }
         defer { provider.stop() }
         XCTAssertFalse(provider.isRunning)
         provider.start()
@@ -33,7 +33,7 @@ final class DisplayLinkProviderTests: XCTestCase {
 
     func testStaleCallbackCannotAdvanceAReplacementLink() throws {
         var calls = 0
-        let provider = CADisplayLinkProvider { _ in calls += 1 }
+        let provider = CADisplayLinkProvider { _, _ in calls += 1 }
         defer { provider.stop() }
         provider.start()
         let first = try XCTUnwrap(provider.displayLinkProvider)
@@ -53,7 +53,8 @@ final class DisplayLinkProviderTests: XCTestCase {
         let delivered = expectation(description: "A single display refresh")
         delivered.assertForOverFulfill = true
         var provider: CADisplayLinkProvider!
-        provider = CADisplayLinkProvider { dt in
+        provider = CADisplayLinkProvider { dt, target in
+            XCTAssertTrue(target.isFinite)
             XCTAssertGreaterThan(dt, 0)
             provider.stop()
             delivered.fulfill()
@@ -80,7 +81,7 @@ final class DisplayLinkProviderTests: XCTestCase {
     }
 
     func testStartKeepsOneActiveCoreVideoLink() throws {
-        let provider = CVDisplayLinkProvider { _ in }
+        let provider = CVDisplayLinkProvider { _, _ in }
         defer { provider.stop() }
         provider.start()
         let first = try XCTUnwrap(provider.displayLinkProvider)
@@ -117,11 +118,11 @@ final class DisplayLinkProviderTests: XCTestCase {
             if value == 1 {
                 animator.target = 2
                 animator.start()
-                animator.startTime? -= animator.settlingTime
+                animator.runningTime? += animator.settlingTime
             }
         }
         animator.start()
-        animator.startTime? -= animator.settlingTime
+        animator.runningTime? += animator.settlingTime
         wait(for: [finished], timeout: 2)
         XCTAssertEqual(callbacks, [1, 2])
         XCTAssertEqual(animator.state, .inactive)
@@ -131,7 +132,8 @@ final class DisplayLinkProviderTests: XCTestCase {
     func testCoreVideoDeliversFramesOnTheMainThread() {
         let delivered = expectation(description: "Core Video frame")
         delivered.assertForOverFulfill = false
-        let provider = CVDisplayLinkProvider { dt in
+        let provider = CVDisplayLinkProvider { dt, target in
+            XCTAssertTrue(target.isFinite)
             XCTAssertTrue(Thread.isMainThread)
             XCTAssertTrue(dt.isFinite)
             XCTAssertGreaterThan(dt, 0)
