@@ -70,6 +70,17 @@ final class SpringTests: XCTestCase {
         }
     }
 
+    func testNonAnimatedStartPublishesSynchronously() {
+        let animator = SpringAnimator<CGFloat>(spring: .defaultNonAnimated, value: 0, target: 1)
+        var values: [CGFloat] = []
+        animator.valueChanged = { values.append($0) }
+
+        let start: () -> Void = animator.start
+        start()
+
+        XCTAssertEqual(values, [1])
+    }
+
     func testResponseDuration() throws {
         let tightSpring = Spring(dampingRatio: 1.0, response: 0.2)
         let looseSpring = Spring(dampingRatio: 1.0, response: 0.8)
