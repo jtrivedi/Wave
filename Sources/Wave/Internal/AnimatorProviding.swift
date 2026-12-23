@@ -18,7 +18,7 @@ internal protocol AnimatorProviding {
     func start()
     func stop(immediately: Bool)
 
-    func reset()
+    func reset(preservingVelocity: Bool)
 
     var mode: AnimationMode { get set }
 }

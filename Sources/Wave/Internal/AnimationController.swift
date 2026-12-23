@@ -21,29 +21,30 @@ internal class AnimationController {
 
     static let shared = AnimationController()
 
-    private lazy var displayLinkProvider: DisplayLinkProvider = {
-        DisplayLinkProvider { [weak self] dt in
-            guard let strongSelf = self else { return }
+    private lazy var displayLinkProvider = DisplayLinkProvider { [weak self] dt in
+        self?.updateAnimations(dt: dt)
+    }
 
-            CATransaction.begin()
-            CATransaction.setDisableActions(true)
+    func updateAnimations(dt: TimeInterval) {
+        CATransaction.begin()
+        CATransaction.setDisableActions(true)
 
-            for animation in strongSelf.animations.values {
-                if animation.state == .ended {
-                    animation.reset()
-                    strongSelf.animations.removeValue(forKey: animation.id)
-                } else {
-                    animation.updateAnimation(dt: dt)
-                }
-            }
-
-            CATransaction.commit()
-
-            if strongSelf.animations.isEmpty {
-                strongSelf.displayLinkProvider.stop()
+        for animation in animations.values {
+            if animation.state == .ended {
+                // The previous run already stopped. The caller may have set a new velocity.
+                animation.reset(preservingVelocity: true)
+                animations.removeValue(forKey: animation.id)
+            } else {
+                animation.updateAnimation(dt: dt)
             }
         }
-    }()
+
+        CATransaction.commit()
+
+        if animations.isEmpty {
+            displayLinkProvider.stop()
+        }
+    }
 
     private var animations: [UUID: AnimatorProviding] = [:]
 

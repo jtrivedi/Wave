@@ -234,6 +234,46 @@ final class SpringTests: XCTestCase {
         animator.stop()
     }
 
+    func testCleanupPreservesVelocityAssignedAfterStop() {
+        func firstStep(afterCleanup: Bool) -> CGFloat? {
+            let animator = SpringAnimator<CGFloat>(spring: .defaultAnimated, value: 0, target: 1)
+            animator.start()
+            animator.stop()
+            animator.value = 0.25
+            animator.target = 1.5
+            animator.velocity = 24
+            if afterCleanup {
+                AnimationController.shared.updateAnimations(dt: dt)
+                XCTAssertEqual(animator.state, .inactive)
+            }
+
+            animator.start()
+            XCTAssertEqual(animator.velocity, 24)
+            animator.updateAnimation(dt: dt)
+            animator.stop()
+            return animator.value
+        }
+
+        XCTAssertEqual(firstStep(afterCleanup: false), firstStep(afterCleanup: true))
+    }
+
+    func testCleanupPreservesVelocityAssignedInCompletion() {
+        let animator = SpringAnimator<CGFloat>(spring: .defaultAnimated, value: 0, target: 1)
+        animator.completion = { [unowned animator] _ in
+            XCTAssertEqual(animator.velocity, .zero)
+            animator.velocity = 24
+        }
+        animator.start()
+        animator.startTime? -= animator.settlingTime
+        animator.updateAnimation(dt: dt)
+        AnimationController.shared.updateAnimations(dt: dt)
+
+        XCTAssertEqual(animator.state, .inactive)
+        XCTAssertEqual(animator.velocity, 24)
+        animator.reset()
+        XCTAssertEqual(animator.velocity, .zero)
+    }
+
     func testResponseDuration() throws {
         let tightSpring = Spring(dampingRatio: 1.0, response: 0.2)
         let looseSpring = Spring(dampingRatio: 1.0, response: 0.8)

@@ -203,9 +203,11 @@ public class SpringAnimator<T: SpringInterpolatable>: AnimatorProviding {
         }
     }
 
-    func reset() {
+    func reset(preservingVelocity: Bool = false) {
         self.startTime = nil
-        self.velocity = .zero
+        if !preservingVelocity {
+            self.velocity = .zero
+        }
         self.state = .inactive
     }
 
