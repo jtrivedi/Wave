@@ -248,6 +248,12 @@ extension LayerAnimator {
     ) where T.ValueType == T {
         AnimationController.shared.withPropertySettings { settings in
             let current = layer.animators[type] as? SpringAnimator<T>
+            if settings.mode == .nonAnimated, current == nil {
+                // Share the clamping and color conversion used for animated values.
+                AnimationController.shared.withoutImplicitAnimations { update(target) }
+                return
+            }
+
             let animation = current ?? SpringAnimator<T>(spring: settings.spring, value: initialValue, target: target)
             animation.configure(withSettings: settings)
             animation.target = target

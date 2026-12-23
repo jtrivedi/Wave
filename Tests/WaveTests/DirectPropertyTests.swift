@@ -14,12 +14,16 @@ import UIKit
 final class DirectPropertyTests: XCTestCase {
     private final class ObservedLayer: CALayer {
         var reads = 0
+        var writes: [(cached: Bool, disabled: Bool)] = []
         override var cornerRadius: CGFloat {
             get {
                 reads += 1
                 return super.cornerRadius
             }
-            set { super.cornerRadius = newValue }
+            set {
+                writes.append((animators[.cornerRadius] != nil, CATransaction.disableActions()))
+                super.cornerRadius = newValue
+            }
         }
     }
 
@@ -53,6 +57,40 @@ final class DirectPropertyTests: XCTestCase {
         XCTAssertLessThan(result.r, 1)
     }
     #endif
+
+    func testImmediateLayerWritesNeedNoTemporaryAnimator() {
+        let layer = ObservedLayer()
+        layer.animator.cornerRadius = 3
+        var count = 0
+        Wave.animate(withSpring: .defaultNonAnimated) {
+            layer.animator.cornerRadius = 10
+            layer.animator.borderWidth = 2
+            layer.animator.shadowOffset = CGSize(width: -3, height: 5)
+            XCTAssertEqual(count, 0)
+        } completion: { ok, changed in
+            XCTAssertTrue(ok)
+            XCTAssertFalse(changed)
+            XCTAssertEqual(layer.cornerRadius, 10)
+            XCTAssertEqual(layer.borderWidth, 2)
+            XCTAssertEqual(layer.shadowOffset, CGSize(width: -3, height: 5))
+            count += 1
+        }
+        XCTAssertEqual(count, 1)
+        XCTAssertEqual(layer.writes.map { $0.cached }, [false, false])
+        XCTAssertTrue(layer.writes.allSatisfy { $0.disabled })
+        XCTAssertTrue(layer.animators.isEmpty)
+    }
+
+    func testImmediateLayerWritesStillClampValues() {
+        let layer = CALayer()
+        layer.animator.opacity = -2
+        layer.animator.shadowOpacity = 2
+        layer.animator.shadowRadius = -3
+        XCTAssertEqual(layer.opacity, 0)
+        XCTAssertEqual(layer.shadowOpacity, 1)
+        XCTAssertEqual(layer.shadowRadius, 0)
+        XCTAssertTrue(layer.animators.isEmpty)
+    }
 
     func testImplicitLayerWritesDoNotRepeatThePropertyLookup() {
         func reads(explicit: Bool) -> Int {
