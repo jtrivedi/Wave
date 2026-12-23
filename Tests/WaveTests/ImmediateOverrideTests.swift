@@ -109,5 +109,33 @@ final class ImmediateOverrideTests: XCTestCase {
         XCTAssertEqual(completions, 0)
         view.animator.center = .zero
     }
+
+    func testTranslationAndViewColorCanSnapToTheirCurrentTargets() {
+        checkOverride(CGPoint(x: 12, y: 30), set: { $0.animator.translation = $1 },
+                      read: { CGPoint(x: $0.transform.tx, y: $0.transform.ty) })
+        checkOverride(UIColor.red, set: { $0.animator.backgroundColor = $1 },
+                      read: { $0.backgroundColor ?? .clear })
+    }
+
+    func testLayerPropertiesCanSnapToTheirCurrentTargets() {
+        checkOverride(CGFloat(0.25), set: { $0.animator.alpha = $1 },
+                      read: { CGFloat($0.layer.opacity) })
+        checkOverride(CGFloat(12), set: { $0.layer.animator.cornerRadius = $1 },
+                      read: { $0.layer.cornerRadius })
+        checkOverride(CGFloat(4), set: { $0.layer.animator.borderWidth = $1 },
+                      read: { $0.layer.borderWidth })
+        checkOverride(CGFloat(0.75), set: { $0.layer.animator.shadowOpacity = $1 },
+                      read: { CGFloat($0.layer.shadowOpacity) })
+        checkOverride(CGSize(width: 10, height: 12), set: { $0.layer.animator.shadowOffset = $1 },
+                      read: { $0.layer.shadowOffset })
+        checkOverride(CGFloat(15), set: { $0.layer.animator.shadowRadius = $1 },
+                      read: { $0.layer.shadowRadius })
+        checkOverride(UIColor.red.cgColor, set: { $0.layer.animator.backgroundColor = $1 },
+                      read: { $0.layer.backgroundColor ?? UIColor.clear.cgColor })
+        checkOverride(UIColor.green.cgColor, set: { $0.layer.animator.borderColor = $1 },
+                      read: { $0.layer.borderColor ?? UIColor.clear.cgColor })
+        checkOverride(UIColor.blue.cgColor, set: { $0.layer.animator.shadowColor = $1 },
+                      read: { $0.layer.shadowColor ?? UIColor.clear.cgColor })
+    }
 }
 #endif

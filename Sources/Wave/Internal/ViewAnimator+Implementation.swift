@@ -177,7 +177,7 @@ extension ViewAnimator {
             }
         }
         set {
-            guard backgroundColor != newValue else {
+            guard backgroundColor != newValue || runningBackgroundColorAnimator?.needsImmediateOverride == true else {
                 return
             }
 
@@ -338,7 +338,7 @@ extension ViewAnimator {
                 return
             }
 
-            guard translation != newValue else {
+            guard translation != newValue || runningTranslationAnimator?.needsImmediateOverride == true else {
                 return
             }
 
