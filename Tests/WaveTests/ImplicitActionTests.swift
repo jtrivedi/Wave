@@ -38,6 +38,41 @@ final class ImplicitActionTests: XCTestCase {
         XCTAssertEqual(probe.calls, 2)
     }
 
+    func testRepeatedBlocksRespectTheCallersTransaction() {
+        for disabled in [false, true] {
+            CATransaction.begin()
+            let timing = CAMediaTimingFunction(name: .easeIn)
+            var source = ""
+            CATransaction.setAnimationTimingFunction(timing)
+            CATransaction.setAnimationDuration(3)
+            CATransaction.setDisableActions(disabled)
+            CATransaction.setCompletionBlock { source = "caller" }
+            let layer = CALayer()
+            for index in 1...20 {
+                Wave.animate(withSpring: .defaultNonAnimated) {
+                    XCTAssertTrue(CATransaction.disableActions())
+                    layer.animator.cornerRadius = CGFloat(index)
+                    CATransaction.setAnimationTimingFunction(nil)
+                    CATransaction.setAnimationDuration(10)
+                    CATransaction.setCompletionBlock { source = "animation" }
+                    CATransaction.setDisableActions(false)
+                } completion: { _, _ in
+                    XCTAssertTrue(CATransaction.disableActions())
+                    CATransaction.setCompletionBlock { source = "completion" }
+                }
+                XCTAssertEqual(layer.cornerRadius, CGFloat(index))
+                XCTAssertEqual(CATransaction.disableActions(), disabled)
+                XCTAssertEqual(CATransaction.animationDuration(), 3)
+                XCTAssertEqual(CATransaction.animationTimingFunction(), timing)
+                source = ""
+                CATransaction.completionBlock()?()
+                XCTAssertEqual(source, "caller")
+            }
+            CATransaction.setCompletionBlock(nil)
+            CATransaction.commit()
+        }
+    }
+
     func testAnimationClosureAndImmediateCompletionSuppressImplicitActions() {
         checkActions { layer in
             var calls = 0

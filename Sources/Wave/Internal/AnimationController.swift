@@ -75,6 +75,10 @@ internal class AnimationController {
     }
 
     func runAnimationBlock(settings: AnimationParameters, animations: () -> Void) {
+        // Preserve the current action policy while ensuring there is a parent
+        // transaction. Otherwise a loop of top-level blocks can commit the layer
+        // tree once per block. Each block still gets its own isolated scope.
+        CATransaction.setDisableActions(CATransaction.disableActions())
         animationSettingsStack.push(settings: settings)
         withoutImplicitAnimations(animations)
         settings.group?.close()
