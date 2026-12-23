@@ -113,6 +113,7 @@ public class SpringAnimator<T: SpringInterpolatable>: AnimatorProviding {
      */
     public var integralizeValues: Bool = false
 
+    private var removeFromOwner: (() -> Void)?
     private var group: AnimationController.AnimationGroup?
 
     // Settlement and motion use the same elapsed time, even if the display skips a refresh.
@@ -203,10 +204,10 @@ public class SpringAnimator<T: SpringInterpolatable>: AnimatorProviding {
 
         let finishedGroup = group
         group = nil
+        removeFromOwner?()
         if let value = value {
             notify(.finished(at: value))
         }
-        // Property callbacks remove the animator from its view or layer before group delivery.
         finishedGroup?.finish(id)
     }
 
@@ -242,10 +243,10 @@ public class SpringAnimator<T: SpringInterpolatable>: AnimatorProviding {
             }
             update(owner, value)
         }
-        completion = { [weak owner] event in
-            if case .finished = event, let owner = owner {
-                remove(owner)
-            }
+        // Property cleanup only runs on finish. Installing it as a public
+        // completion would open a client transaction on every gesture retarget.
+        removeFromOwner = { [weak owner] in
+            if let owner = owner { remove(owner) }
         }
     }
 

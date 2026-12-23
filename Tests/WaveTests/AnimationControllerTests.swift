@@ -364,6 +364,30 @@ final class AnimationControllerTests: XCTestCase {
         }
     }
 
+    func testLayerCanStartAnotherRunFromGroupCompletion() {
+        let layer = CALayer()
+        var values: [CGFloat] = []
+        Wave.animate(withSpring: .defaultInteractive) {
+            layer.animator.cornerRadius = 12
+        } completion: { finished, _ in
+            XCTAssertTrue(finished)
+            XCTAssertTrue(layer.animators.isEmpty)
+            values.append(layer.cornerRadius)
+            Wave.animate(withSpring: .defaultInteractive) {
+                layer.animator.cornerRadius = 5
+            } completion: { finished, _ in
+                XCTAssertTrue(finished)
+                XCTAssertTrue(layer.animators.isEmpty)
+                values.append(layer.cornerRadius)
+            }
+        }
+        for _ in 0..<48 { link.tick(dt) }
+        XCTAssertEqual(values, [12, 5])
+        XCTAssertEqual(controller.scheduledAnimationCount, 0)
+        XCTAssertEqual(link.starts, 1)
+        XCTAssertEqual(link.stops, 1)
+    }
+
     #if os(iOS)
     func testOneViewSetterCannotEnableActionsOnAnotherView() {
         final class ObservedView: UIView {
