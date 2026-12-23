@@ -80,13 +80,12 @@ internal class AnimationController {
     }
 
     internal func executeHandler(uuid: UUID?, finished: Bool, retargeted: Bool) {
-        guard let uuid = uuid, let block = groupAnimationCompletionBlocks[uuid] else {
+        // The callback may synchronously write another property in this group.
+        guard let uuid = uuid, let block = groupAnimationCompletionBlocks.removeValue(forKey: uuid) else {
             return
         }
 
         block(finished, retargeted)
-
-        groupAnimationCompletionBlocks.removeValue(forKey: uuid)
     }
 
 }
