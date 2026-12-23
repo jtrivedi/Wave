@@ -161,6 +161,46 @@ final class AnimationGroupTests: XCTestCase {
         XCTAssertEqual(events, ["interrupted", "replacement"])
     }
 
+    func testSuccessiveRetargetsReuseBindingsWithFreshVelocityAndCompletion() throws {
+        let view = UIView()
+        var interrupted: [Int] = []
+        var finished: [Int] = []
+        var center: SpringAnimator<CGPoint>?
+        var radius: SpringAnimator<CGFloat>?
+        for index in 1...20 {
+            let velocity = CGPoint(x: index, y: -index)
+            let spring = index.isMultiple(of: 2) ? Spring.defaultAnimated : .defaultInteractive
+            Wave.animate(withSpring: spring, gestureVelocity: velocity) {
+                view.animator.center = CGPoint(x: index, y: index)
+                view.layer.animator.cornerRadius = CGFloat(index)
+            } completion: { success, retargeted in
+                if success { finished.append(index) }
+                if retargeted { interrupted.append(index) }
+            }
+            let position = try XCTUnwrap(view.animators[.frameCenter] as? SpringAnimator<CGPoint>)
+            let corner = try XCTUnwrap(view.layer.animators[.cornerRadius] as? SpringAnimator<CGFloat>)
+            if index == 1 {
+                center = position
+                radius = corner
+            }
+            XCTAssertTrue(center === position)
+            XCTAssertTrue(radius === corner)
+            XCTAssertEqual(position.velocity, velocity)
+            XCTAssertTrue(position.spring === spring)
+            XCTAssertTrue(corner.spring === spring)
+            AnimationController.shared.updateAnimations(dt: 1.0 / 60)
+        }
+        XCTAssertEqual(interrupted, Array(1..<20))
+        XCTAssertTrue(finished.isEmpty)
+        finish(try XCTUnwrap(radius))
+        finish(try XCTUnwrap(center))
+        XCTAssertEqual(finished, [20])
+        XCTAssertEqual(view.center, CGPoint(x: 20, y: 20))
+        XCTAssertEqual(view.layer.cornerRadius, 20)
+        XCTAssertTrue(view.animators.isEmpty)
+        XCTAssertTrue(view.layer.animators.isEmpty)
+    }
+
     func testEmptyAndUnchangedGroupsFinishAndReleaseTheirHandlers() {
         let view = UIView()
         for empty in [true, false] {

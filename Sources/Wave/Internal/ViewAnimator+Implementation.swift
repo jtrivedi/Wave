@@ -279,10 +279,13 @@ extension ViewAnimator {
                 animation.velocity = velocity
             }
             animation.target = target
-            animation.bind(to: view, update: update) { owner in
-                owner.animators.removeValue(forKey: type)
+            // Owner and setter are fixed for this property. Retargets only change motion settings.
+            if current == nil {
+                animation.bind(to: view, update: update) { owner in
+                    owner.animators.removeValue(forKey: type)
+                }
+                view.animators[type] = animation
             }
-            view.animators[type] = animation
             if let currentValue = currentValue {
                 animation.startProperty(at: currentValue)
             } else {
