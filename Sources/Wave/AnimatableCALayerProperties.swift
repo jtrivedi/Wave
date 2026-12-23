@@ -11,17 +11,17 @@ import QuartzCore
 public extension CALayer {
 
     /**
-     Use the `animator` property to set any animatable properties on a `CALayer` in an ``Wave.animateWith(...)`` animation block.
+     Set properties through `animator` inside a `Wave.animate` block to animate the `CALayer`.
+     Direct writes through `animator` outside the block take effect immediately.
 
-     Example usage:
      ```
-     Wave.animateWith(spring: spring) {
-         myView.layer.animator.shadowColor = UIColor.black.cgColor
+     Wave.animate(withSpring: spring) {
+         myView.layer.animator.shadowColor = WaveColor.black.cgColor
          myView.layer.animator.shadowOpacity = 0.3
      }
      ```
 
-     See ``LayerAnimator`` for a list of supported animatable properties on `UIView`.
+     See ``LayerAnimator`` for the supported properties on `CALayer`.
      */
     var animator: LayerAnimator {
         get { _animator }
@@ -32,11 +32,8 @@ public extension CALayer {
 /**
  The `LayerAnimator` class contains the supported `CALayer` animatable properties, like `cornerRadius`, `shadowColor`, `shadowOpacity`, and more.
 
- In an Wave animation block, change these values to create an animation, like so:
-
- Example usage:
  ```
- Wave.animateWith(spring: .defaultAnimated) {
+ Wave.animate(withSpring: .defaultAnimated) {
     myView.layer.animator.cornerRadius = 12
     myView.layer.animator.shadowOpacity = 0.5
  }

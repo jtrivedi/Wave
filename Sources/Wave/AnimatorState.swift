@@ -6,7 +6,7 @@
 //
 
 /**
- The current state of an `Animation`.
+ The current state of a `SpringAnimator`.
  */
 public enum AnimatorState {
     /**

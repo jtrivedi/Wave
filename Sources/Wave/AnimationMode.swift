@@ -6,45 +6,28 @@
 //
 
 /**
- The mode that determines whether a block should be animated or not.
- 
- The default mode is `animated`, but the `nonAnimated` mode should be used
- when you want to interrupt an existing animation and "snap" to some new values instead.
- 
- For example, the example below animates a circle from left to right:
- 
- ```
- Wave.animate(spring: spring, mode: .animated) {
-    circle.animator.center = CGPoint(x: 500, y: 100)
+ Controls whether a block animates or applies its changes immediately.
+
+ ```swift
+ Wave.animate(withSpring: spring) {
+     circle.animator.center = CGPoint(x: 500, y: 100)
  }
  ```
- 
- Suppose while the animation is running, you decide that the circle should snap to its final position.
- Simply calling:
- ```
- circle.center = CGPoint(x: 500, y: 100)
- ```
- 
- will set the `center` value, but `center` will be overridden in the next frame because the animator is still running.
- 
- For this to snap to its final `center` value correctly, we need to use a `nonAnimated` mode:
- 
- ```
- Wave.animate(spring: spring, mode: .nonAnimated) {
-    circle.animator.center = CGPoint(x: 500, y: 100)
+
+ To stop a moving property at its destination, use `.nonAnimated` or set
+ `circle.animator.center` outside a block. Writing directly to `circle.center`
+ leaves the spring running and it can overwrite the value on the next frame.
+
+ ```swift
+ Wave.animate(withSpring: spring, mode: .nonAnimated) {
+     circle.animator.center = CGPoint(x: 500, y: 100)
  }
  ```
  */
 public enum AnimationMode {
-    /**
-     The default mode.
-     */
+    /// Move to the target using the supplied spring.
     case animated
 
-    /**
-     The `nonAnimated` mode directly sets the `Animation`'s value to the given value without animation.
-     
-     See the `AnimationMode` overview comment for more information.
-     */
+    /// Apply the target synchronously and interrupt any existing motion for this property.
     case nonAnimated
 }
