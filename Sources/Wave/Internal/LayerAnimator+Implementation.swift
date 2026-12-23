@@ -30,7 +30,7 @@ extension LayerAnimator {
             runningCornerRadiusAnimator?.target ?? layer.cornerRadius
         }
         set {
-            guard cornerRadius != newValue || runningCornerRadiusAnimator?.needsImmediateOverride == true else {
+            guard cornerRadius != newValue || runningCornerRadiusAnimator?.needsCurrentTargetUpdate == true else {
                 return
             }
 
@@ -46,7 +46,7 @@ extension LayerAnimator {
             runningOpacityAnimator?.target ?? CGFloat(layer.opacity)
         }
         set {
-            guard opacity != newValue || runningOpacityAnimator?.needsImmediateOverride == true else {
+            guard opacity != newValue || runningOpacityAnimator?.needsCurrentTargetUpdate == true else {
                 return
             }
 
@@ -67,7 +67,7 @@ extension LayerAnimator {
         }
 
         set {
-            guard backgroundColor != newValue || runningBackgroundColorAnimator?.needsImmediateOverride == true else {
+            guard backgroundColor != newValue || runningBackgroundColorAnimator?.needsCurrentTargetUpdate == true else {
                 return
             }
 
@@ -104,7 +104,7 @@ extension LayerAnimator {
         }
 
         set {
-            guard borderColor != newValue || runningBorderColorAnimator?.needsImmediateOverride == true else {
+            guard borderColor != newValue || runningBorderColorAnimator?.needsCurrentTargetUpdate == true else {
                 return
             }
 
@@ -136,7 +136,7 @@ extension LayerAnimator {
             runningBorderWidthAnimator?.target ?? layer.borderWidth
         }
         set {
-            guard borderWidth != newValue || runningBorderWidthAnimator?.needsImmediateOverride == true else {
+            guard borderWidth != newValue || runningBorderWidthAnimator?.needsCurrentTargetUpdate == true else {
                 return
             }
 
@@ -152,7 +152,7 @@ extension LayerAnimator {
             runningShadowOpacityAnimator?.target ?? CGFloat(layer.shadowOpacity)
         }
         set {
-            guard shadowOpacity != newValue || runningShadowOpacityAnimator?.needsImmediateOverride == true else {
+            guard shadowOpacity != newValue || runningShadowOpacityAnimator?.needsCurrentTargetUpdate == true else {
                 return
             }
 
@@ -174,7 +174,7 @@ extension LayerAnimator {
         }
 
         set {
-            guard shadowColor != newValue || runningShadowColorAnimator?.needsImmediateOverride == true else {
+            guard shadowColor != newValue || runningShadowColorAnimator?.needsCurrentTargetUpdate == true else {
                 return
             }
 
@@ -207,7 +207,7 @@ extension LayerAnimator {
             runningShadowOffsetAnimator?.target ?? layer.shadowOffset
         }
         set {
-            guard shadowOffset != newValue || runningShadowOffsetAnimator?.needsImmediateOverride == true else {
+            guard shadowOffset != newValue || runningShadowOffsetAnimator?.needsCurrentTargetUpdate == true else {
                 return
             }
 
@@ -223,7 +223,7 @@ extension LayerAnimator {
             runningShadowRadiusAnimator?.target ?? CGFloat(layer.shadowRadius)
         }
         set {
-            guard shadowRadius != newValue || runningShadowRadiusAnimator?.needsImmediateOverride == true else {
+            guard shadowRadius != newValue || runningShadowRadiusAnimator?.needsCurrentTargetUpdate == true else {
                 return
             }
 

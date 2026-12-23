@@ -70,7 +70,7 @@ extension ViewAnimator {
             let initialValue = view.center
             let current = runningCenterAnimator
             let velocity = AnimationController.shared.currentAnimationParameters?.gestureVelocity
-            guard (current?.target ?? initialValue) != newValue || current?.needsImmediateOverride == true
+            guard (current?.target ?? initialValue) != newValue || current?.needsCurrentTargetUpdate == true
                     || (current != nil && velocity != nil) else {
                 return
             }
@@ -87,7 +87,7 @@ extension ViewAnimator {
             runningBoundsOriginAnimator?.target ?? view.bounds.origin
         }
         set {
-            guard boundsOrigin != newValue || runningBoundsOriginAnimator?.needsImmediateOverride == true else {
+            guard boundsOrigin != newValue || runningBoundsOriginAnimator?.needsCurrentTargetUpdate == true else {
                 return
             }
 
@@ -103,7 +103,7 @@ extension ViewAnimator {
             runningBoundsSizeAnimator?.target ?? view.bounds.size
         }
         set {
-            guard boundsSize != newValue || runningBoundsSizeAnimator?.needsImmediateOverride == true else {
+            guard boundsSize != newValue || runningBoundsSizeAnimator?.needsCurrentTargetUpdate == true else {
                 return
             }
 
@@ -123,7 +123,7 @@ extension ViewAnimator {
             }
         }
         set {
-            guard backgroundColor != newValue || runningBackgroundColorAnimator?.needsImmediateOverride == true else {
+            guard backgroundColor != newValue || runningBackgroundColorAnimator?.needsCurrentTargetUpdate == true else {
                 return
             }
 
@@ -219,8 +219,10 @@ extension ViewAnimator {
         }
         set {
             let initialValue = CGPoint(x: view.transform.a, y: view.transform.d)
-            // A live spring may still need to be stopped or given new settings.
-            guard runningScaleAnimator != nil || initialValue != newValue else { return }
+            let current = runningScaleAnimator
+            guard (current?.target ?? initialValue) != newValue || current?.needsCurrentTargetUpdate == true else {
+                return
+            }
 
             // Negative components are clamped by the setter, so they still require a write.
             let currentScale = initialValue.x >= 0 && initialValue.y >= 0 ? initialValue : nil
@@ -239,7 +241,7 @@ extension ViewAnimator {
             return runningTranslationAnimator?.target ?? currentTranslation
         }
         set {
-            guard translation != newValue || runningTranslationAnimator?.needsImmediateOverride == true else {
+            guard translation != newValue || runningTranslationAnimator?.needsCurrentTargetUpdate == true else {
                 return
             }
 

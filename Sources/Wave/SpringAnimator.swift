@@ -216,10 +216,13 @@ public class SpringAnimator<T: SpringInterpolatable>: AnimatorProviding {
         spring.settlingDuration
     }
 
-    // A property getter exposes the target, even when the value is still moving toward it.
-    // Writes outside an animation block are immediate too.
-    var needsImmediateOverride: Bool {
-        state == .running && AnimationController.shared.currentAnimationParameters?.mode != .animated
+    // Property getters expose the destination. An equal destination still needs
+    // a write when stopping the spring or changing how it moves.
+    var needsCurrentTargetUpdate: Bool {
+        guard state == .running else { return false }
+        guard let settings = AnimationController.shared.currentAnimationParameters,
+              settings.mode == .animated else { return true }
+        return spring != settings.spring || spring.dampingCoefficient != settings.spring.dampingCoefficient
     }
 
     // The controller retains the spring while it runs. Its view or layer can go
@@ -264,11 +267,11 @@ public class SpringAnimator<T: SpringInterpolatable>: AnimatorProviding {
         self.spring = settings.spring
         if let velocity = velocity {
             self.velocity = velocity
-            // A gesture can end at the previous destination. Its new velocity
-            // needs a full settling window even when the target did not change.
-            if state == .running, mode == .animated, self.target == target {
-                beginRun()
-            }
+        }
+        // Equal targets reach this point for a new spring or gesture velocity.
+        // A change of destination starts its own settling window in target.didSet.
+        if state == .running, mode == .animated, self.target == target {
+            beginRun()
         }
         self.target = target
     }

@@ -136,18 +136,81 @@ final class PropertyStartTests: XCTestCase {
         view.animator.scale = CGPoint(x: 1, y: 1)
     }
 
-    func testChangingToAnAlreadySettledSpringStillPublishesTheTarget() throws {
+    func testChangingOnlyTheSpringStartsAFreshSettlingWindow() throws {
+        let view = UIView()
+        let centerTarget = CGPoint(x: 100, y: 100)
+        let scaleTarget = CGPoint(x: 2, y: 2)
+        let dt = 1.0 / 60
+        var events: [String] = []
+        func writeTargets() {
+            view.animator.center = centerTarget
+            view.animator.scale = scaleTarget
+            view.layer.animator.cornerRadius = 20
+        }
+
+        Wave.animate(withSpring: Spring(dampingRatio: 1, response: 2.5), animations: writeTargets) { _, interrupted in
+            if interrupted { events.append("interrupted") }
+        }
+        let center = try XCTUnwrap(view.animators[.frameCenter] as? SpringAnimator<CGPoint>)
+        let scale = try XCTUnwrap(view.animators[.scale] as? SpringAnimator<CGPoint>)
+        let radius = try XCTUnwrap(view.layer.animators[.cornerRadius] as? SpringAnimator<CGFloat>)
+        for _ in 0..<24 { AnimationController.shared.updateAnimations(dt: dt) }
+        let before = (view.center, view.transform, view.layer.cornerRadius)
+        let speed = (center.velocity, scale.velocity, radius.velocity)
+        XCTAssertGreaterThan(scale.runningTime ?? 0, Spring.defaultInteractive.settlingDuration)
+        XCTAssertLessThan(view.transform.a, 1.5)
+
+        Wave.animate(withSpring: .defaultInteractive, animations: writeTargets) { finished, _ in
+            if finished { events.append("settled") }
+        }
+
+        XCTAssertEqual(view.center, before.0)
+        XCTAssertEqual(view.transform, before.1)
+        XCTAssertEqual(view.layer.cornerRadius, before.2)
+        XCTAssertEqual(center.velocity, speed.0)
+        XCTAssertEqual(scale.velocity, speed.1)
+        XCTAssertEqual(radius.velocity, speed.2)
+        XCTAssertEqual(center.runningTime, 0)
+        XCTAssertEqual(scale.runningTime, 0)
+        XCTAssertEqual(radius.runningTime, 0)
+        XCTAssertEqual(events, ["interrupted"])
+        for _ in 0..<24 { AnimationController.shared.updateAnimations(dt: dt) }
+        XCTAssertEqual(view.center, centerTarget)
+        XCTAssertEqual(view.transform.a, 2)
+        XCTAssertEqual(view.layer.cornerRadius, 20)
+        XCTAssertEqual(events, ["interrupted", "settled"])
+        view.animator.center = centerTarget
+        view.layer.animator.cornerRadius = 20
+    }
+
+    func testIdenticalScaleWriteDoesNotStealTheRunningGroupsCompletion() {
+        let view = UIView()
+        let target = CGPoint(x: 2, y: 2)
+        var events: [String] = []
+        Wave.animate(withSpring: .defaultInteractive) {
+            view.animator.scale = target
+        } completion: { finished, _ in events.append(finished ? "settled" : "interrupted") }
+        Wave.animate(withSpring: .defaultInteractive) {
+            view.animator.scale = target
+        } completion: { finished, _ in if finished { events.append("unchanged") } }
+        XCTAssertEqual(events, ["unchanged"])
+        for _ in 0..<24 { AnimationController.shared.updateAnimations(dt: 1.0 / 60) }
+        XCTAssertEqual(events, ["unchanged", "settled"])
+        XCTAssertEqual(view.transform.a, 2)
+    }
+
+    func testRestartingAnAlreadySettledPropertyStillPublishesTheTarget() throws {
         let view = ObservedView()
         let target = CGPoint(x: 2, y: 2)
-        Wave.animate(withSpring: .defaultAnimated) { view.animator.scale = target }
-        let scale = try XCTUnwrap(view.animators[.scale] as? SpringAnimator<CGPoint>)
-        scale.runningTime? += Spring.defaultInteractive.settlingDuration
         var completions = 0
         Wave.animate(withSpring: .defaultInteractive) {
             view.animator.scale = target
         } completion: { ok, _ in
             if ok { completions += 1 }
         }
+        let scale = try XCTUnwrap(view.animators[.scale] as? SpringAnimator<CGPoint>)
+        scale.runningTime = scale.settlingTime
+        scale.startProperty(at: CGPoint(x: 1, y: 1))
         XCTAssertEqual(view.transform.a, 2)
         XCTAssertEqual(completions, 1)
         XCTAssertTrue(view.animators.isEmpty)
