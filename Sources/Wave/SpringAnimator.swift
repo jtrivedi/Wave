@@ -113,10 +113,7 @@ public class SpringAnimator<T: SpringInterpolatable>: AnimatorProviding {
      */
     public var integralizeValues: Bool = false
 
-    /**
-     A unique identifier that associates an animation with an grouped animation block.
-     */
-    var groupUUID: UUID?
+    private var group: AnimationController.AnimationGroup?
 
     var startTime: TimeInterval?
     private var runID: UInt64 = 0
@@ -175,9 +172,13 @@ public class SpringAnimator<T: SpringInterpolatable>: AnimatorProviding {
         self.velocity = .zero
         self.state = .ended
 
+        let finishedGroup = group
+        group = nil
         if let value = value {
             completion?(.finished(at: value))
         }
+        // Property callbacks remove the animator from its view or layer before group delivery.
+        finishedGroup?.finish(id)
     }
 
     /**
@@ -190,7 +191,11 @@ public class SpringAnimator<T: SpringInterpolatable>: AnimatorProviding {
     }
 
     func configure(withSettings settings: AnimationController.AnimationParameters) {
-        self.groupUUID = settings.groupUUID
+        if group !== settings.group {
+            group?.retarget()
+            group = settings.group
+            group?.add(id)
+        }
         self.mode = settings.mode
         self.spring = settings.spring
     }
@@ -263,7 +268,7 @@ extension SpringAnimator: CustomStringConvertible {
 """
 SpringAnimator<\(T.self)>(
     uuid: \(id)
-    groupUUID: \(String(describing: groupUUID))
+    groupUUID: \(String(describing: group?.id))
 
     state: \(state)
 

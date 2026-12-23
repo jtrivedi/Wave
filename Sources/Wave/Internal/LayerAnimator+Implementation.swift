@@ -46,26 +46,12 @@ extension LayerAnimator {
 
             let animationType = AnimatableProperty.cornerRadius
 
-            // Re-targeting an animation.
-            AnimationController.shared.executeHandler(uuid: runningCornerRadiusAnimator?.groupUUID, finished: false, retargeted: true)
-
             let animation = (runningCornerRadiusAnimator ?? SpringAnimator<CGFloat>(spring: settings.spring, value: initialValue, target: targetValue))
             animation.configure(withSettings: settings)
 
             animation.target = targetValue
             animation.valueChanged = { [weak self] value in
                 self?.layer.cornerRadius = value
-            }
-
-            let groupUUID = animation.groupUUID
-            animation.completion = { [weak self] event in
-                switch event {
-                case .finished:
-                    self?.layer.animators.removeValue(forKey: animationType)
-                    AnimationController.shared.executeHandler(uuid: groupUUID, finished: true, retargeted: false)
-                default:
-                    break
-                }
             }
 
             start(animation: animation, type: animationType)
@@ -93,26 +79,12 @@ extension LayerAnimator {
 
             let animationType = AnimatableProperty.opacity
 
-            // Re-targeting an animation.
-            AnimationController.shared.executeHandler(uuid: runningOpacityAnimator?.groupUUID, finished: false, retargeted: true)
-
             let animation = (runningOpacityAnimator ?? SpringAnimator<CGFloat>(spring: settings.spring, value: initialValue, target: targetValue))
             animation.configure(withSettings: settings)
 
             animation.target = targetValue
             animation.valueChanged = { [weak self] value in
                 self?.layer.opacity = Float(clipUnit(value: value))
-            }
-
-            let groupUUID = animation.groupUUID
-            animation.completion = { [weak self] event in
-                switch event {
-                case .finished:
-                    self?.layer.animators.removeValue(forKey: animationType)
-                    AnimationController.shared.executeHandler(uuid: groupUUID, finished: true, retargeted: false)
-                default:
-                    break
-                }
             }
 
             start(animation: animation, type: animationType)
@@ -158,9 +130,6 @@ extension LayerAnimator {
 
             let animationType = AnimatableProperty.backgroundColor
 
-            // Re-targeting an animation.
-            AnimationController.shared.executeHandler(uuid: runningBackgroundColorAnimator?.groupUUID, finished: false, retargeted: true)
-
             let initialValueComponents = RGBAComponents(color: initialValue)
             let targetValueComponents = RGBAComponents(color: targetValue)
 
@@ -177,17 +146,6 @@ extension LayerAnimator {
             animation.target = targetValueComponents
             animation.valueChanged = { [weak self] components in
                 self?.layer.backgroundColor = components.uiColor.cgColor
-            }
-
-            let groupUUID = animation.groupUUID
-            animation.completion = { [weak self] event in
-                switch event {
-                case .finished(at: _):
-                    self?.layer.animators.removeValue(forKey: animationType)
-                    AnimationController.shared.executeHandler(uuid: groupUUID, finished: true, retargeted: false)
-                default:
-                    break
-                }
             }
 
             start(animation: animation, type: animationType)
@@ -233,9 +191,6 @@ extension LayerAnimator {
 
             let animationType = AnimatableProperty.borderColor
 
-            // Re-targeting an animation.
-            AnimationController.shared.executeHandler(uuid: runningBorderColorAnimator?.groupUUID, finished: false, retargeted: true)
-
             let initialValueComponents = RGBAComponents(color: initialValue)
             let targetValueComponents = RGBAComponents(color: targetValue)
 
@@ -252,17 +207,6 @@ extension LayerAnimator {
             animation.target = targetValueComponents
             animation.valueChanged = { [weak self] components in
                 self?.layer.borderColor = components.uiColor.cgColor
-            }
-
-            let groupUUID = animation.groupUUID
-            animation.completion = { [weak self] event in
-                switch event {
-                case .finished(at: _):
-                    self?.layer.animators.removeValue(forKey: animationType)
-                    AnimationController.shared.executeHandler(uuid: groupUUID, finished: true, retargeted: false)
-                default:
-                    break
-                }
             }
 
             start(animation: animation, type: animationType)
@@ -290,26 +234,12 @@ extension LayerAnimator {
 
             let animationType = AnimatableProperty.borderWidth
 
-            // Re-targeting an animation.
-            AnimationController.shared.executeHandler(uuid: runningBorderWidthAnimator?.groupUUID, finished: false, retargeted: true)
-
             let animation = (runningBorderWidthAnimator ?? SpringAnimator<CGFloat>(spring: settings.spring, value: initialValue, target: targetValue))
             animation.configure(withSettings: settings)
 
             animation.target = targetValue
             animation.valueChanged = { [weak self] value in
                 self?.layer.borderWidth = value
-            }
-
-            let groupUUID = animation.groupUUID
-            animation.completion = { [weak self] event in
-                switch event {
-                case .finished:
-                    self?.layer.animators.removeValue(forKey: animationType)
-                    AnimationController.shared.executeHandler(uuid: groupUUID, finished: true, retargeted: false)
-                default:
-                    break
-                }
             }
 
             start(animation: animation, type: animationType)
@@ -337,9 +267,6 @@ extension LayerAnimator {
 
             let animationType = AnimatableProperty.shadowOpacity
 
-            // Re-targeting an animation.
-            AnimationController.shared.executeHandler(uuid: runningShadowOpacityAnimator?.groupUUID, finished: false, retargeted: true)
-
             let animation = (runningShadowOpacityAnimator ?? SpringAnimator<CGFloat>(spring: settings.spring, value: initialValue, target: targetValue))
             animation.configure(withSettings: settings)
 
@@ -347,17 +274,6 @@ extension LayerAnimator {
             animation.valueChanged = { [weak self] value in
                 let clippedValue = Float(clipUnit(value: value))
                 self?.layer.shadowOpacity = clippedValue
-            }
-
-            let groupUUID = animation.groupUUID
-            animation.completion = { [weak self] event in
-                switch event {
-                case .finished:
-                    self?.layer.animators.removeValue(forKey: animationType)
-                    AnimationController.shared.executeHandler(uuid: groupUUID, finished: true, retargeted: false)
-                default:
-                    break
-                }
             }
 
             start(animation: animation, type: animationType)
@@ -403,9 +319,6 @@ extension LayerAnimator {
 
             let animationType = AnimatableProperty.shadowColor
 
-            // Re-targeting an animation.
-            AnimationController.shared.executeHandler(uuid: runningShadowColorAnimator?.groupUUID, finished: false, retargeted: true)
-
             let initialValueComponents = RGBAComponents(color: initialValue)
             let targetValueComponents = RGBAComponents(color: targetValue)
 
@@ -422,17 +335,6 @@ extension LayerAnimator {
             animation.target = targetValueComponents
             animation.valueChanged = { [weak self] components in
                 self?.layer.shadowColor = components.uiColor.cgColor
-            }
-
-            let groupUUID = animation.groupUUID
-            animation.completion = { [weak self] event in
-                switch event {
-                case .finished(at: _):
-                    self?.layer.animators.removeValue(forKey: animationType)
-                    AnimationController.shared.executeHandler(uuid: groupUUID, finished: true, retargeted: false)
-                default:
-                    break
-                }
             }
 
             start(animation: animation, type: animationType)
@@ -461,26 +363,12 @@ extension LayerAnimator {
 
             let animationType = AnimatableProperty.shadowOffset
 
-            // Re-targeting an animation.
-            AnimationController.shared.executeHandler(uuid: runningShadowOffsetAnimator?.groupUUID, finished: false, retargeted: true)
-
             let animation = (runningShadowOffsetAnimator ?? SpringAnimator<CGSize>(spring: settings.spring, value: initialValue, target: targetValue))
             animation.configure(withSettings: settings)
 
             animation.target = targetValue
             animation.valueChanged = { [weak self] value in
                 self?.layer.shadowOffset = value
-            }
-
-            let groupUUID = animation.groupUUID
-            animation.completion = { [weak self] event in
-                switch event {
-                case .finished:
-                    self?.layer.animators.removeValue(forKey: animationType)
-                    AnimationController.shared.executeHandler(uuid: groupUUID, finished: true, retargeted: false)
-                default:
-                    break
-                }
             }
 
             start(animation: animation, type: animationType)
@@ -508,26 +396,12 @@ extension LayerAnimator {
 
             let animationType = AnimatableProperty.shadowRadius
 
-            // Re-targeting an animation.
-            AnimationController.shared.executeHandler(uuid: runningShadowRadiusAnimator?.groupUUID, finished: false, retargeted: true)
-
             let animation = (runningShadowRadiusAnimator ?? SpringAnimator<CGFloat>(spring: settings.spring, value: initialValue, target: targetValue))
             animation.configure(withSettings: settings)
 
             animation.target = targetValue
             animation.valueChanged = { [weak self] value in
                 self?.layer.shadowRadius = max(0, value)
-            }
-
-            let groupUUID = animation.groupUUID
-            animation.completion = { [weak self] event in
-                switch event {
-                case .finished:
-                    self?.layer.animators.removeValue(forKey: animationType)
-                    AnimationController.shared.executeHandler(uuid: groupUUID, finished: true, retargeted: false)
-                default:
-                    break
-                }
             }
 
             start(animation: animation, type: animationType)
@@ -540,7 +414,12 @@ extension LayerAnimator {
 
     // MARK: - Internal
 
-    private func start(animation: AnimatorProviding, type: AnimatableProperty) {
+    private func start<T>(animation: SpringAnimator<T>, type: AnimatableProperty) {
+        animation.completion = { [weak self] event in
+            if case .finished = event {
+                self?.layer.animators.removeValue(forKey: type)
+            }
+        }
         layer.animators[type] = animation
         animation.start()
     }

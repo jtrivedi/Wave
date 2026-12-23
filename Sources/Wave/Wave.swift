@@ -43,7 +43,7 @@ public class Wave {
      
      - parameter animations: A block containing the changes to your views' animatable properties. Note that for animations to work correctly, you must set values on the view's `animator`, not just the view itself. For example, to animate a view's alpha, use `myView.animator.alpha = 1.0` instead of `myView.alpha = 1.0`.
      
-     - parameter completion: A block to be executed when the specified animations have either finished _or_ retargeted to a new value.
+     - parameter completion: Called once after every property finishes, or with (false, true) if another block retargets a participating property. Multiple writes to one property in this block share a single completion.
      */
     public static func animate(
         withSpring spring: Spring,
@@ -54,13 +54,12 @@ public class Wave {
             precondition(Thread.isMainThread)
 
             let settings = AnimationController.AnimationParameters(
-                groupUUID: UUID(),
+                group: completion.map(AnimationController.AnimationGroup.init),
                 spring: (mode == .nonAnimated) ? .defaultNonAnimated : spring,
                 mode: (spring.response == 0) ? .nonAnimated : mode,
-                gestureVelocity: gestureVelocity,
-                completion: completion
+                gestureVelocity: gestureVelocity
             )
 
-            AnimationController.shared.runAnimationBlock(settings: settings, animations: animations, completion: completion)
+            AnimationController.shared.runAnimationBlock(settings: settings, animations: animations)
     }
 }

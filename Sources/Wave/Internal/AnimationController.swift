@@ -51,7 +51,6 @@ internal class AnimationController {
     private var animationSettingsStack = SettingsStack()
 
     typealias CompletionBlock = ((_ finished: Bool, _ retargeted: Bool) -> Void)
-    private var groupAnimationCompletionBlocks: [UUID: CompletionBlock] = [:]
 
     private var deferredCompletions: [() -> Void] = []
 
@@ -59,14 +58,10 @@ internal class AnimationController {
         animationSettingsStack.currentSettings
     }
 
-    func runAnimationBlock(
-        settings: AnimationParameters,
-        animations: (() -> Void),
-        completion: ((_ finished: Bool, _ retargeted: Bool) -> Void)? = nil) {
-        groupAnimationCompletionBlocks[settings.groupUUID] = completion
-
+    func runAnimationBlock(settings: AnimationParameters, animations: () -> Void) {
         animationSettingsStack.push(settings: settings)
         animations()
+        settings.group?.close()
         animationSettingsStack.pop()
 
         // A completion may start its own block. Detach this batch before running client code.
@@ -89,31 +84,65 @@ internal class AnimationController {
         animation.updateAnimation(dt: .zero)
     }
 
-    internal func executeHandler(uuid: UUID?, finished: Bool, retargeted: Bool) {
-        // The callback may synchronously write another property in this group.
-        guard let uuid = uuid, let block = groupAnimationCompletionBlocks.removeValue(forKey: uuid) else {
-            return
-        }
-
+    private func deliver(_ block: @escaping CompletionBlock, retargeted: Bool) {
         if currentAnimationParameters != nil {
             // Do not inherit a partially applied block or any enclosing block's settings.
-            deferredCompletions.append { block(finished, retargeted) }
+            deferredCompletions.append { block(!retargeted, retargeted) }
         } else {
-            block(finished, retargeted)
+            block(!retargeted, retargeted)
         }
     }
-
 }
 
 extension AnimationController {
-
     struct AnimationParameters {
-        let groupUUID: UUID
+        let group: AnimationGroup?
         let spring: Spring
         let mode: AnimationMode
         let gestureVelocity: CGPoint?
+    }
 
-        let completion: ((_ finished: Bool, _ retargeted: Bool) -> Void)?
+    // Only blocks with a completion need to track their participating animators.
+    final class AnimationGroup {
+        let id = UUID()
+        private var completion: CompletionBlock?
+        private var pending = Set<UUID>()
+        private var isClosed = false
+        private var hadMembers = false
+
+        init(completion: @escaping CompletionBlock) {
+            self.completion = completion
+        }
+
+        func add(_ id: UUID) {
+            hadMembers = true
+            pending.insert(id)
+        }
+
+        func finish(_ id: UUID) {
+            pending.remove(id)
+            if isClosed && pending.isEmpty {
+                resolve(retargeted: false)
+            }
+        }
+
+        func close() {
+            isClosed = true
+            if hadMembers && pending.isEmpty {
+                resolve(retargeted: false)
+            }
+        }
+
+        func retarget() {
+            resolve(retargeted: true)
+        }
+
+        private func resolve(retargeted: Bool) {
+            guard let block = completion else { return }
+            // Consume the handler before calling client code, which may start another group.
+            completion = nil
+            AnimationController.shared.deliver(block, retargeted: retargeted)
+        }
     }
 
     private class SettingsStack {

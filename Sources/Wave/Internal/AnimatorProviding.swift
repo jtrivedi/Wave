@@ -9,7 +9,6 @@ import Foundation
 
 internal protocol AnimatorProviding {
     var id: UUID { get }
-    var groupUUID: UUID? { get }
 
     var state: AnimatorState { get }
 
