@@ -85,6 +85,47 @@ final class ImplicitActionTests: XCTestCase {
         }
     }
 
+    func testStandaloneRetargetAndStopCallbacksSuppressImplicitActions() {
+        checkActions { layer in
+            let animator = SpringAnimator<CGFloat>(spring: .defaultAnimated, value: 0, target: 1)
+            var events: [String] = []
+            animator.valueChanged = { _ in
+                layer.cornerRadius += 1
+                events.append("value")
+            }
+            animator.completion = { event in
+                switch event {
+                case .retargeted: events.append("retarget")
+                case .finished: events.append("finish")
+                }
+                layer.cornerRadius += 1
+                CATransaction.setAnimationDuration(8)
+            }
+            animator.start()
+            animator.target = 2
+            animator.stop(immediately: false)
+            animator.stop()
+            animator.stop()
+            XCTAssertEqual(events, ["value", "retarget", "retarget", "finish"])
+            AnimationController.shared.updateAnimations(dt: 1.0 / 60)
+        }
+    }
+
+    func testFinalPublishCannotEnableImplicitActionsInCompletion() {
+        checkActions { layer in
+            let animator = SpringAnimator<CGFloat>(spring: .defaultNonAnimated, value: 0, target: 1)
+            animator.valueChanged = { _ in
+                layer.cornerRadius = 2
+                CATransaction.setDisableActions(false)
+            }
+            animator.completion = { _ in
+                layer.cornerRadius = 3
+            }
+            animator.start()
+            XCTAssertEqual(layer.cornerRadius, 3)
+        }
+    }
+
     func testPropertyFramesAndNaturalCompletionSuppressImplicitActions() {
         checkActions { layer in
             var completions = 0
