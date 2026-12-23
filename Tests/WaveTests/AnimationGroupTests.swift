@@ -203,5 +203,34 @@ final class AnimationGroupTests: XCTestCase {
         finish(try XCTUnwrap(view.animators[.frameCenter] as? SpringAnimator<CGPoint>))
         XCTAssertEqual(events, ["empty", "animated"])
     }
+
+    func testImplicitFrameAndBoundsInterruptionsSeeCompleteGeometry() {
+        for isFrame in [true, false] {
+            let view = UIView(frame: CGRect(x: 0, y: 0, width: 10, height: 10))
+            let animated = CGRect(x: 20, y: 40, width: 60, height: 80)
+            let replacement = CGRect(x: 5, y: 15, width: 20, height: 30)
+            let fromCallback = CGRect(x: 8, y: 16, width: 24, height: 32)
+            var observations: [CGRect] = []
+
+            func write(_ rect: CGRect) {
+                if isFrame { view.animator.frame = rect } else { view.animator.bounds = rect }
+            }
+
+            Wave.animate(withSpring: .defaultAnimated) {
+                write(animated)
+            } completion: { finished, retargeted in
+                XCTAssertFalse(finished)
+                XCTAssertTrue(retargeted)
+                XCTAssertNil(AnimationController.shared.currentAnimationParameters)
+                observations.append(isFrame ? view.frame : view.bounds)
+                write(fromCallback)
+            }
+
+            write(replacement)
+            XCTAssertEqual(observations, [replacement])
+            XCTAssertEqual(isFrame ? view.frame : view.bounds, fromCallback)
+            XCTAssertTrue(view.animators.isEmpty)
+        }
+    }
 }
 #endif

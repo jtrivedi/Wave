@@ -55,6 +55,20 @@ internal class AnimationController {
         animationSettingsStack.currentSettings
     }
 
+    func withPropertySettings(_ changes: (AnimationParameters) -> Void) {
+        if let settings = currentAnimationParameters {
+            changes(settings)
+            return
+        }
+
+        // Direct writes are immediate. Delay interruption handlers until the entire
+        // property has been applied, including both parts of a frame or bounds.
+        precondition(Thread.isMainThread)
+        let settings = AnimationParameters(group: nil, spring: .defaultNonAnimated,
+                                           mode: .nonAnimated, gestureVelocity: nil)
+        runAnimationBlock(settings: settings) { changes(settings) }
+    }
+
     func runAnimationBlock(settings: AnimationParameters, animations: () -> Void) {
         animationSettingsStack.push(settings: settings)
         animations()

@@ -33,11 +33,10 @@ extension ViewAnimator {
             CGRect(origin: view.animator.boundsOrigin, size: view.animator.boundsSize)
         }
         set {
-            // `bounds.size`
-            self.boundsSize = newValue.size
-
-            // `bounds.origin`
-            self.boundsOrigin = newValue.origin
+            AnimationController.shared.withPropertySettings { _ in
+                self.boundsSize = newValue.size
+                self.boundsOrigin = newValue.origin
+            }
         }
     }
 
@@ -46,11 +45,10 @@ extension ViewAnimator {
             CGRect(aroundPoint: view.animator.center, size: view.animator.boundsSize)
         }
         set {
-            // `bounds.size`
-            self.boundsSize = newValue.size
-
-            // `frame.center`
-            self.center = newValue.center
+            AnimationController.shared.withPropertySettings { _ in
+                self.boundsSize = newValue.size
+                self.center = newValue.center
+            }
         }
     }
 
