@@ -53,6 +53,8 @@ internal class AnimationController {
     typealias CompletionBlock = ((_ finished: Bool, _ retargeted: Bool) -> Void)
     private var groupAnimationCompletionBlocks: [UUID: CompletionBlock] = [:]
 
+    private var deferredCompletions: [() -> Void] = []
+
     var currentAnimationParameters: AnimationParameters? {
         animationSettingsStack.currentSettings
     }
@@ -61,12 +63,20 @@ internal class AnimationController {
         settings: AnimationParameters,
         animations: (() -> Void),
         completion: ((_ finished: Bool, _ retargeted: Bool) -> Void)? = nil) {
-            // Register the handler
-            groupAnimationCompletionBlocks[settings.groupUUID] = completion
+        groupAnimationCompletionBlocks[settings.groupUUID] = completion
 
-            animationSettingsStack.push(settings: settings)
-            animations()
-            animationSettingsStack.pop()
+        animationSettingsStack.push(settings: settings)
+        animations()
+        animationSettingsStack.pop()
+
+        // A completion may start its own block. Detach this batch before running client code.
+        if currentAnimationParameters == nil, !deferredCompletions.isEmpty {
+            let callbacks = deferredCompletions
+            deferredCompletions = []
+            for callback in callbacks {
+                callback()
+            }
+        }
     }
 
     func runPropertyAnimation(_ animation: AnimatorProviding) {
@@ -85,7 +95,12 @@ internal class AnimationController {
             return
         }
 
-        block(finished, retargeted)
+        if currentAnimationParameters != nil {
+            // Do not inherit a partially applied block or any enclosing block's settings.
+            deferredCompletions.append { block(finished, retargeted) }
+        } else {
+            block(finished, retargeted)
+        }
     }
 
 }

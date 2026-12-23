@@ -44,6 +44,43 @@ final class AnimationGroupTests: XCTestCase {
 
         view.animator.center = CGPoint(x: 20, y: 0)
         XCTAssertEqual(retargets, 1)
+        XCTAssertEqual(view.center.x, 30)
+        XCTAssertTrue(view.animators.isEmpty)
+    }
+
+    func testImmediateCompletionSeesTheEntireBlock() {
+        let view = UIView()
+        var events: [String] = []
+        Wave.animate(withSpring: .defaultNonAnimated) {
+            view.animator.center = CGPoint(x: 10, y: 20)
+            view.animator.scale = CGPoint(x: 0.4, y: 0.4)
+            events.append("writes finished")
+        } completion: { finished, retargeted in
+            XCTAssertTrue(finished)
+            XCTAssertFalse(retargeted)
+            XCTAssertNil(AnimationController.shared.currentAnimationParameters)
+            XCTAssertEqual(view.transform.a, 0.4)
+            events.append("completed")
+        }
+        XCTAssertEqual(events, ["writes finished", "completed"])
+    }
+
+    func testNestedCompletionWritesOutsideBothBlocks() {
+        let view = UIView()
+        var count = 0
+        Wave.animate(withSpring: .defaultAnimated) {
+            Wave.animate(withSpring: .defaultNonAnimated) {
+                view.animator.center = CGPoint(x: 10, y: 0)
+            } completion: { _, _ in
+                count += 1
+                XCTAssertNil(AnimationController.shared.currentAnimationParameters)
+                view.animator.scale = CGPoint(x: 2, y: 2)
+            }
+            XCTAssertEqual(AnimationController.shared.currentAnimationParameters?.mode, .animated)
+        }
+
+        XCTAssertEqual(count, 1)
+        XCTAssertEqual(view.transform.a, 2)
         XCTAssertTrue(view.animators.isEmpty)
     }
 }
