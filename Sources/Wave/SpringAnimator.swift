@@ -47,14 +47,26 @@ public class SpringAnimator<T: SpringInterpolatable>: AnimatorProviding {
     /**
      The spring model that determines the animation's motion.
      */
-    public var spring: Spring
+    public var spring: Spring {
+        didSet {
+            if state == .running, spring != oldValue || spring.dampingCoefficient != oldValue.dampingCoefficient {
+                hasNewInputs = true
+            }
+        }
+    }
 
     /**
      The _current_ value of the animation. This value will change as the animation executes.
      
      `value` needs to be set to a non-nil value before the animation can start.
      */
-    public var value: T.ValueType?
+    public var value: T.ValueType? {
+        get { currentValue }
+        set {
+            if state == .running, newValue != currentValue { hasNewInputs = true }
+            currentValue = newValue
+        }
+    }
 
     /**
      The current target value of the animation.
@@ -84,7 +96,14 @@ public class SpringAnimator<T: SpringInterpolatable>: AnimatorProviding {
      
      If animating a view's `center` or `frame` with a gesture, you may want to set `velocity` to the gesture's final velocity on touch-up.
      */
-    public var velocity: T.VelocityType
+    public var velocity: T.VelocityType {
+        get { currentVelocity }
+        set {
+            // Supplying a velocity, including zero, is an explicit handoff.
+            if state == .running { hasNewInputs = true }
+            currentVelocity = newValue
+        }
+    }
 
     /**
      The callback block to call when the animation's `value` changes as it executes. Use the `currentValue` to drive your application's animations.
@@ -113,6 +132,12 @@ public class SpringAnimator<T: SpringInterpolatable>: AnimatorProviding {
      */
     public var integralizeValues: Bool = false
 
+    // Integration advances these directly. Only client edits before start()
+    // should renew the settling window at an unchanged destination.
+    private var currentValue: T.ValueType?
+    private var currentVelocity: T.VelocityType
+    private var hasNewInputs = false
+
     private var removeFromOwner: (() -> Void)?
     private var group: AnimationController.AnimationGroup?
 
@@ -122,6 +147,7 @@ public class SpringAnimator<T: SpringInterpolatable>: AnimatorProviding {
     private(set) var runID: UInt64 = 0
 
     private func beginRun() {
+        hasNewInputs = false
         runID &+= 1
         runningTime = 0
         previousFrameTarget = nil
@@ -139,9 +165,9 @@ public class SpringAnimator<T: SpringInterpolatable>: AnimatorProviding {
      - parameter target: The target value of the animation.
      */
     public init(spring: Spring, value: T.ValueType? = nil, target: T.ValueType? = nil) {
-        self.value = value
+        self.currentValue = value
         self.target = target
-        self.velocity = T.VelocityType.zero
+        self.currentVelocity = .zero
 
         self.spring = spring
     }
@@ -149,11 +175,16 @@ public class SpringAnimator<T: SpringInterpolatable>: AnimatorProviding {
     /**
      Starts the animation. Restarting an ended animator begins a fresh run
      with its current `value`, `target`, and `velocity`.
+
+     On a running animator, calling `start()` after changing the spring or position,
+     or supplying a velocity, gives the new motion a full settling window. A repeated
+     `start()` without new inputs publishes the current value and keeps the clock.
      */
     public func start() {
         precondition(value != nil, "Animation must have a non-nil `value` before starting.")
         precondition(target != nil, "Animation must have a non-nil `target` before starting.")
 
+        if state == .running, hasNewInputs { beginRun() }
         AnimationController.shared.runPropertyAnimation(self)
     }
 
@@ -199,7 +230,7 @@ public class SpringAnimator<T: SpringInterpolatable>: AnimatorProviding {
         // The completion can start the next run synchronously. Finish this one first.
         runningTime = nil
         previousFrameTarget = nil
-        self.velocity = .zero
+        currentVelocity = .zero
         self.state = .ended
 
         let finishedGroup = group
@@ -284,7 +315,7 @@ public class SpringAnimator<T: SpringInterpolatable>: AnimatorProviding {
         runningTime = nil
         previousFrameTarget = nil
         if !preservingVelocity {
-            self.velocity = .zero
+            currentVelocity = .zero
         }
         self.state = .inactive
     }
@@ -337,19 +368,23 @@ public class SpringAnimator<T: SpringInterpolatable>: AnimatorProviding {
                     : advance.stepSize
                 (position, speed) = T.updateValue(spring: spring, value: position, target: target, velocity: speed, dt: step)
             }
-            self.value = position
-            self.velocity = speed
+            currentValue = position
+            currentVelocity = speed
         } else {
-            self.value = target
-            self.velocity = .zero
+            currentValue = target
+            currentVelocity = .zero
         }
+
+        // A caller can edit a running animator without calling start(). Once a
+        // frame consumes those inputs, a later start() should keep the elapsed time.
+        hasNewInputs = false
 
         // Publish only the final result, however many simulation steps the frame needed.
         let animationFinished = !isAnimated || (runningTime ?? 0) >= settlingTime
         let frameRunID = runID
 
         if animationFinished {
-            self.value = target
+            currentValue = target
         }
 
         if let value = self.value {

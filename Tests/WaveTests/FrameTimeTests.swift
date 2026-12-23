@@ -183,6 +183,111 @@ final class FrameTimeTests: XCTestCase {
         XCTAssertGreaterThan(first.value!, second.value!)
     }
 
+    func testStartingWithANewSpringAtTheSameTargetGetsAFreshWindow() {
+        let animator = SpringAnimator<CGFloat>(spring: Spring(dampingRatio: 1, response: 2.5), value: 0, target: 1)
+        var values: [CGFloat] = []
+        var events: [String] = []
+        animator.valueChanged = { values.append($0) }
+        animator.completion = { event in
+            switch event {
+            case .retargeted: events.append("retargeted")
+            case .finished: events.append("finished")
+            }
+        }
+        let dt = 1.0 / 60
+        animator.start()
+        for frame in 1...24 { animator.updateAnimation(dt: dt, frameTarget: 10 + Double(frame) * dt) }
+        let x = animator.value!
+        let velocity = animator.velocity
+        XCTAssertLessThan(x, 0.5)
+
+        animator.spring = .defaultInteractive
+        animator.target = 1
+        animator.start()
+        XCTAssertEqual(values.last, x)
+        XCTAssertEqual(animator.velocity, velocity)
+        XCTAssertEqual(animator.runningTime, 0)
+        XCTAssertTrue(events.isEmpty)
+
+        let first = CGFloat.updateValue(spring: .defaultInteractive, value: x, target: 1, velocity: velocity, dt: dt)
+        animator.updateAnimation(dt: dt, frameTarget: 11)
+        XCTAssertEqual(values.last!, first.value, accuracy: 1e-8)
+        for frame in 1...30 { AnimationController.shared.updateAnimations(dt: dt, frameTarget: 11 + Double(frame) * dt) }
+        XCTAssertEqual(values.last, 1)
+        XCTAssertEqual(events, ["finished"])
+    }
+
+    func testStartingWithFreshVelocityAtTheSameTargetKeepsTheRelease() {
+        let animator = SpringAnimator<CGFloat>(spring: .defaultInteractive, value: 0, target: 1)
+        var finishes = 0
+        animator.completion = { if case .finished = $0 { finishes += 1 } }
+        let dt = 1.0 / 60
+        animator.start()
+        for _ in 0..<21 { AnimationController.shared.updateAnimations(dt: dt) }
+        XCTAssertEqual(animator.state, .running)
+        let position = animator.value
+
+        animator.velocity = 20
+        animator.target = 1
+        animator.start()
+        XCTAssertEqual(animator.value, position)
+        XCTAssertEqual(animator.velocity, 20)
+        XCTAssertEqual(animator.runningTime, 0)
+        AnimationController.shared.updateAnimations(dt: dt)
+        XCTAssertEqual(finishes, 0)
+        XCTAssertGreaterThan(animator.value!, 1.01)
+        for _ in 0..<30 { AnimationController.shared.updateAnimations(dt: dt) }
+        XCTAssertEqual(animator.value, 1)
+        XCTAssertEqual(finishes, 1)
+    }
+
+    func testStartingAtANewPositionKeepsTheExistingTarget() {
+        let animator = SpringAnimator<CGFloat>(spring: .defaultInteractive, value: 0, target: 1)
+        let dt = 1.0 / 60
+        animator.start()
+        for _ in 0..<21 { AnimationController.shared.updateAnimations(dt: dt) }
+        let velocity = animator.velocity
+
+        animator.value = 0.25
+        animator.start()
+        XCTAssertEqual(animator.value, 0.25)
+        XCTAssertEqual(animator.velocity, velocity)
+        XCTAssertEqual(animator.runningTime, 0)
+        AnimationController.shared.updateAnimations(dt: dt)
+        XCTAssertLessThan(animator.value!, 0.75)
+        XCTAssertEqual(animator.state, .running)
+        animator.stop()
+        AnimationController.shared.updateAnimations(dt: dt)
+    }
+
+    func testChangingVelocityWithoutStartingDoesNotExtendTheTimer() {
+        let animator = makeAnimator()
+        let dt = 1.0 / 60
+        animator.updateAnimation(dt: dt)
+        animator.velocity = 2
+        animator.updateAnimation(dt: dt)
+        animator.start()
+        XCTAssertEqual(animator.runningTime, dt * 2)
+        animator.stop()
+        AnimationController.shared.updateAnimations(dt: dt)
+    }
+
+    func testReassigningEquivalentSpringBeforeStartDoesNotExtendMotion() {
+        let animator = makeAnimator()
+        let dt = 1.0 / 60
+        var finishes = 0
+        animator.completion = { if case .finished = $0 { finishes += 1 } }
+        for _ in 0..<60 {
+            animator.spring = Spring(dampingRatio: 0.92, response: 0.4)
+            animator.start()
+            AnimationController.shared.updateAnimations(dt: dt)
+            if finishes > 0 { break }
+        }
+        XCTAssertEqual(finishes, 1)
+        XCTAssertEqual(animator.value, 1)
+        animator.stop()
+    }
+
     func testRepeatedStartPublishesWithoutLosingElapsedTime() {
         let animator = makeAnimator()
         defer { animator.stop() }

@@ -123,7 +123,7 @@ positionAnimator.valueChanged = { [weak self] location in
 positionAnimator.start()
 ```
 
-`start()` publishes the current value synchronously. A running spring then publishes once per delivered frame. Setting a different `target` redirects the spring and preserves velocity. An immediate `stop()` freezes a running spring and clears its velocity. Use `stop(immediately: false)` to let it settle around its current position with its existing momentum.
+`start()` publishes the current value synchronously. A running spring then publishes once per delivered frame. If you change its spring or position, or supply a release velocity, call `start()` to give that motion a full settling window even at the same target. Repeating `start()` with no changes keeps the original timing. Setting a different `target` redirects the spring and preserves velocity. An immediate `stop()` freezes a running spring and clears its velocity. Use `stop(immediately: false)` to let it settle around its current position with its existing momentum.
 
 ##### Completion Blocks
 
