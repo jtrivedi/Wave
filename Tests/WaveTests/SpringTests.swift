@@ -81,6 +81,68 @@ final class SpringTests: XCTestCase {
         XCTAssertEqual(values, [1])
     }
 
+    func testRestartFromFinishedCompletion() {
+        let animator = SpringAnimator<CGFloat>(spring: .defaultAnimated, value: 0, target: 1)
+        var finishedValues: [CGFloat] = []
+
+        animator.completion = { [unowned animator] event in
+            guard case .finished(let value) = event else {
+                XCTFail("Starting a new run should not retarget the finished run")
+                return
+            }
+
+            XCTAssertEqual(animator.state, .ended)
+            XCTAssertNil(animator.startTime)
+            XCTAssertEqual(animator.velocity, .zero)
+            finishedValues.append(value)
+
+            if value == 1 {
+                animator.target = 2
+                animator.velocity = 3
+                animator.start()
+            }
+        }
+
+        func finishCurrentRun() {
+            // Advance to the final frame without waiting on the display link.
+            animator.startTime? -= animator.settlingTime
+            animator.updateAnimation(dt: dt)
+        }
+
+        animator.start()
+        finishCurrentRun()
+
+        XCTAssertEqual(animator.state, .running)
+        XCTAssertEqual(animator.value, 1)
+        XCTAssertEqual(animator.velocity, 3)
+
+        finishCurrentRun()
+        XCTAssertEqual(finishedValues, [1, 2])
+        XCTAssertEqual(animator.state, .ended)
+        XCTAssertEqual(animator.value, 2)
+    }
+
+    func testRestartImmediatelyAfterStop() {
+        let animator = SpringAnimator<CGFloat>(spring: .defaultAnimated, value: 0, target: 1)
+        animator.velocity = 3
+        animator.start()
+        animator.stop()
+
+        XCTAssertEqual(animator.value, 0)
+        XCTAssertEqual(animator.target, 1)
+        XCTAssertEqual(animator.state, .ended)
+        XCTAssertNil(animator.startTime)
+        XCTAssertEqual(animator.velocity, .zero)
+
+        animator.velocity = 7
+        animator.start()
+
+        XCTAssertEqual(animator.state, .running)
+        XCTAssertNotNil(animator.startTime)
+        XCTAssertEqual(animator.velocity, 7)
+        animator.stop()
+    }
+
     func testResponseDuration() throws {
         let tightSpring = Spring(dampingRatio: 1.0, response: 0.2)
         let looseSpring = Spring(dampingRatio: 1.0, response: 0.8)

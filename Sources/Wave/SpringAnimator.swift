@@ -35,7 +35,7 @@ public class SpringAnimator<T: SpringInterpolatable>: AnimatorProviding {
     public private(set) var state: AnimatorState = .inactive {
         didSet {
             switch (oldValue, state) {
-            case (.inactive, .running):
+            case (.inactive, .running), (.ended, .running):
                 self.startTime = CACurrentMediaTime()
 
             default:
@@ -94,6 +94,9 @@ public class SpringAnimator<T: SpringInterpolatable>: AnimatorProviding {
 
     /**
      The completion block to call when the animation either finishes, or "re-targets" to a new target value.
+
+     A `.finished` callback observes the animator in `.ended` with zero velocity.
+     You can set a new target and velocity, then call `start()` from the callback.
      */
     public var completion: ((_ event: Event) -> Void)?
 
@@ -134,7 +137,8 @@ public class SpringAnimator<T: SpringInterpolatable>: AnimatorProviding {
     }
 
     /**
-     Starts the animation (if not already running).
+     Starts the animation. Restarting an ended animator begins a fresh run
+     with its current `value`, `target`, and `velocity`.
      */
     public func start() {
         precondition(value != nil, "Animation must have a non-nil `value` before starting.")
@@ -145,16 +149,25 @@ public class SpringAnimator<T: SpringInterpolatable>: AnimatorProviding {
 
     /**
      Stops the animation at the current value.
+
+     An immediate stop clears the velocity and leaves the target unchanged.
      */
     public func stop(immediately: Bool = true) {
         if immediately {
-            self.state = .ended
-
-            if let value = value, let completion = completion {
-                completion(.finished(at: value))
-            }
+            finish(at: value)
         } else {
             self.target = self.value
+        }
+    }
+
+    private func finish(at value: T.ValueType?) {
+        // The completion can start the next run synchronously. Finish this one first.
+        self.startTime = nil
+        self.velocity = .zero
+        self.state = .ended
+
+        if let value = value {
+            completion?(.finished(at: value))
         }
     }
 
@@ -227,9 +240,7 @@ public class SpringAnimator<T: SpringInterpolatable>: AnimatorProviding {
         }
 
         if animationFinished {
-            // If an animation finishes on its own, call the completion handler with value `target`.
-            completion?(.finished(at: target))
-            self.state = .ended
+            finish(at: target)
         }
     }
 }
