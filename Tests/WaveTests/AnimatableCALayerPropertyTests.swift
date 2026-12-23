@@ -130,6 +130,19 @@ final class CALayerAnimatablePropertyTests: XCTestCase {
 
     // MARK: - Shadows
 
+    func testShadowColorIsIndependentOfBackgroundColor() {
+        let layer = CALayer()
+        let backgroundColor = UIColor.red.cgColor
+        let shadowColor = UIColor.blue.cgColor
+        layer.backgroundColor = backgroundColor
+        layer.shadowColor = shadowColor
+
+        XCTAssertEqual(layer.animator.shadowColor, shadowColor)
+
+        layer.animator.shadowColor = backgroundColor
+        XCTAssertEqual(layer.shadowColor, backgroundColor)
+    }
+
     func testShadowOpacity() {
         let view = UIView()
 
