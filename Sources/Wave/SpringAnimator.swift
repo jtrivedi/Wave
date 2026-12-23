@@ -150,7 +150,8 @@ public class SpringAnimator<T: SpringInterpolatable>: AnimatorProviding {
     /**
      Stops the animation at the current value.
 
-     An immediate stop clears the velocity and leaves the target unchanged.
+     An immediate stop only affects a running animation. It clears the
+     velocity and leaves the target unchanged.
      */
     public func stop(immediately: Bool = true) {
         if immediately {
@@ -161,6 +162,8 @@ public class SpringAnimator<T: SpringInterpolatable>: AnimatorProviding {
     }
 
     private func finish(at value: T.ValueType?) {
+        guard state == .running else { return }
+
         // The completion can start the next run synchronously. Finish this one first.
         self.startTime = nil
         self.velocity = .zero

@@ -143,6 +143,47 @@ final class SpringTests: XCTestCase {
         animator.stop()
     }
 
+    func testImmediateStopOnlyFinishesRunningAnimations() {
+        let animator = SpringAnimator<CGFloat>(spring: .defaultAnimated, value: 0, target: 1)
+        var finishedValues: [CGFloat] = []
+        animator.completion = { event in
+            if case .finished(let value) = event {
+                finishedValues.append(value)
+            }
+        }
+
+        animator.stop()
+        XCTAssertEqual(animator.state, .inactive)
+        XCTAssertTrue(finishedValues.isEmpty)
+
+        animator.start()
+        animator.stop()
+        animator.velocity = 7
+        animator.stop()
+        XCTAssertEqual(finishedValues, [0])
+        XCTAssertEqual(animator.velocity, 7)
+
+        animator.start()
+        animator.stop()
+        XCTAssertEqual(finishedValues, [0, 0])
+    }
+
+    func testStopDuringFinalValueChangeFinishesOnce() {
+        let animator = SpringAnimator<CGFloat>(spring: .defaultNonAnimated, value: 0, target: 1)
+        var finishedValues: [CGFloat] = []
+        animator.valueChanged = { [unowned animator] _ in
+            animator.stop()
+        }
+        animator.completion = { event in
+            if case .finished(let value) = event {
+                finishedValues.append(value)
+            }
+        }
+
+        animator.start()
+        XCTAssertEqual(finishedValues, [1])
+    }
+
     func testResponseDuration() throws {
         let tightSpring = Spring(dampingRatio: 1.0, response: 0.2)
         let looseSpring = Spring(dampingRatio: 1.0, response: 0.8)
