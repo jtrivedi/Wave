@@ -26,20 +26,17 @@ internal class AnimationController {
     }
 
     func updateAnimations(dt: TimeInterval) {
-        CATransaction.begin()
-        CATransaction.setDisableActions(true)
-
-        for animation in animations.values {
-            if animation.state == .ended {
-                // The previous run already stopped. The caller may have set a new velocity.
-                animation.reset(preservingVelocity: true)
-                animations.removeValue(forKey: animation.id)
-            } else {
-                animation.updateAnimation(dt: dt)
+        withoutImplicitAnimations {
+            for animation in animations.values {
+                if animation.state == .ended {
+                    // The previous run already stopped. The caller may have set a new velocity.
+                    animation.reset(preservingVelocity: true)
+                    animations.removeValue(forKey: animation.id)
+                } else {
+                    animation.updateAnimation(dt: dt)
+                }
             }
         }
-
-        CATransaction.commit()
 
         if animations.isEmpty {
             displayLinkProvider.stop()
@@ -81,7 +78,17 @@ internal class AnimationController {
 
         animations[animation.id] = animation
 
-        animation.updateAnimation(dt: .zero)
+        withoutImplicitAnimations {
+            animation.updateAnimation(dt: .zero)
+        }
+    }
+
+    private func withoutImplicitAnimations(_ updates: () -> Void) {
+        // A caller may already have disabled actions. Keep its other transaction settings isolated.
+        CATransaction.begin()
+        CATransaction.setDisableActions(true)
+        defer { CATransaction.commit() }
+        updates()
     }
 
     private func deliver(_ block: @escaping CompletionBlock, retargeted: Bool) {
