@@ -185,6 +185,24 @@ final class SpringTests: XCTestCase {
         XCTAssertEqual(finishedValues, [0, 0])
     }
 
+    func testDeferredStopLeavesTheNextRunAlone() {
+        let animator = SpringAnimator<CGFloat>(spring: .defaultAnimated, value: 0, target: 1)
+        var callbacks = 0
+        animator.completion = { _ in callbacks += 1 }
+
+        animator.stop(immediately: false)
+        XCTAssertEqual(animator.target, 1)
+        XCTAssertEqual(callbacks, 0)
+        animator.start()
+        animator.stop()
+        animator.target = 2
+        animator.velocity = 7
+        animator.stop(immediately: false)
+        XCTAssertEqual(animator.target, 2)
+        XCTAssertEqual(animator.velocity, 7)
+        XCTAssertEqual(callbacks, 1)
+    }
+
     func testStopDuringFinalValueChangeFinishesOnce() {
         let animator = SpringAnimator<CGFloat>(spring: .defaultNonAnimated, value: 0, target: 1)
         var finishedValues: [CGFloat] = []

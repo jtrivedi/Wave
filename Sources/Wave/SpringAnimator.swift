@@ -168,10 +168,12 @@ public class SpringAnimator<T: SpringInterpolatable>: AnimatorProviding {
     /**
      Stops the animation at the current value.
 
-     An immediate stop only affects a running animation. It clears the
-     velocity and leaves the target unchanged.
+     Only a running animation can be stopped. An immediate stop clears the
+     velocity and leaves the target unchanged. A deferred stop retargets the
+     spring to its current value and lets it settle with its existing velocity.
      */
     public func stop(immediately: Bool = true) {
+        guard state == .running else { return }
         if immediately {
             finish(at: value)
         } else {
