@@ -29,9 +29,13 @@ internal class AnimationController {
         // A peer can restart or retarget an animator before its turn. Only the runs
         // present at the start of this frame may consume its elapsed time.
         let scheduled = animations.values.map { ($0, $0.runID) }
+        // The outer transaction batches all the layer changes into one commit.
+        // A nested transaction keeps a callback's settings local to its animator.
         withoutImplicitAnimations {
             for (animation, runID) in scheduled where animation.state == .running && animation.runID == runID {
-                animation.updateAnimation(dt: dt, frameTarget: frameTarget)
+                withoutImplicitAnimations {
+                    animation.updateAnimation(dt: dt, frameTarget: frameTarget)
+                }
             }
         }
 
