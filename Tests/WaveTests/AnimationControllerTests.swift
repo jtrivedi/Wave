@@ -336,6 +336,34 @@ final class AnimationControllerTests: XCTestCase {
         XCTAssertEqual(link.stops, 1)
     }
 
+    func testMissingInputAtNextTickCancelsWithoutStaleMomentum() {
+        for clearTarget in [true, false] {
+            let animator = SpringAnimator<CGFloat>(spring: .defaultAnimated, value: 0, target: 10)
+            var events = 0
+            animator.completion = { _ in events += 1 }
+            animator.start()
+            link.tick(dt)
+            XCTAssertGreaterThan(animator.velocity, 0)
+            if clearTarget { animator.target = nil } else { animator.value = nil }
+            link.tick(dt)
+            XCTAssertEqual(events, 0)
+            XCTAssertEqual(animator.state, .inactive)
+            XCTAssertNil(animator.runningTime)
+            XCTAssertEqual(animator.velocity, 0)
+            XCTAssertEqual(controller.scheduledAnimationCount, 0)
+            XCTAssertFalse(link.isRunning)
+
+            animator.value = 0
+            animator.target = 20
+            animator.start()
+            XCTAssertEqual(animator.runningTime, 0)
+            XCTAssertEqual(animator.velocity, 0)
+            animator.stop()
+            link.tick(dt)
+            XCTAssertEqual(events, 1)
+        }
+    }
+
     #if os(iOS)
     func testOneViewSetterCannotEnableActionsOnAnotherView() {
         final class ObservedView: UIView {

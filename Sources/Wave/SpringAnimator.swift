@@ -130,6 +130,9 @@ public class SpringAnimator<T: SpringInterpolatable>: AnimatorProviding {
      Creates a new animation with a given `Spring`, and optionally, an initial and target value.
      While `value` and `target` are optional in the initializer, they must be set to non-nil values before the animation can start.
      
+     If an update arrives while either input is nil, the run is cancelled without a
+     completion event. Its elapsed time and velocity are cleared before reuse.
+
      - parameter spring: The spring model that determines the animation's motion.
      - parameter value: The initial, starting value of the animation.
      - parameter target: The target value of the animation.
@@ -315,7 +318,7 @@ public class SpringAnimator<T: SpringInterpolatable>: AnimatorProviding {
 
     func updateAnimation(dt: TimeInterval, frameTarget: TimeInterval? = nil) {
         guard let value = value, let target = target else {
-            self.state = .inactive
+            reset()
             return
         }
 
