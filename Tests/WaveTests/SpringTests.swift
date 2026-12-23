@@ -51,6 +51,22 @@ final class SpringTests: XCTestCase {
         XCTAssertEqual(b, c)
     }
 
+    func testStiffnessAndResponseAreInversesForNonUnitMass() {
+        for mass: CGFloat in [0.25, 1, 4] {
+            let byPeriod = Spring(dampingRatio: 0.6, response: 0.8, mass: mass)
+            let byStiffness = Spring(dampingRatio: 0.6, stiffness: byPeriod.stiffness, mass: mass)
+            XCTAssertEqual(byStiffness.response, byPeriod.response, accuracy: 1e-10)
+            XCTAssertEqual(byStiffness.dampingCoefficient, byPeriod.dampingCoefficient, accuracy: 1e-10)
+            XCTAssertEqual(byStiffness.settlingDuration, byPeriod.settlingDuration, accuracy: 1e-10)
+
+            func step(_ spring: Spring) -> (value: CGFloat, velocity: CGFloat) {
+                CGFloat.updateValue(spring: spring, value: 0.25, target: 1, velocity: 2, dt: dt)
+            }
+            XCTAssertEqual(step(byStiffness).value, step(byPeriod).value, accuracy: 1e-10)
+            XCTAssertEqual(step(byStiffness).velocity, step(byPeriod).velocity, accuracy: 1e-10)
+        }
+    }
+
     func testZeroResponseSpring() throws {
         let zeroResponseSpring = Spring(dampingRatio: 1.0, response: 0.0)
         XCTAssertEqual(zeroResponseSpring.response, 0)

@@ -130,7 +130,7 @@ public class Spring: Equatable {
     }
 
     static func response(stiffness: CGFloat, mass: CGFloat) -> CGFloat {
-        (2.0 * .pi) / sqrt(stiffness * mass)
+        (2.0 * .pi) / undampedNaturalFrequency(stiffness: stiffness, mass: mass)
     }
 
     static func dampingCoefficient(dampingRatio: CGFloat, response: CGFloat, mass: CGFloat) -> CGFloat {
