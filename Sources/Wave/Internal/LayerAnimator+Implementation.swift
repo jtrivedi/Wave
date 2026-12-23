@@ -35,8 +35,8 @@ extension LayerAnimator {
             }
 
             let initialValue = layer.cornerRadius
-            animate(.cornerRadius, from: initialValue, to: newValue) { [weak self] value in
-                self?.layer.cornerRadius = value
+            animate(.cornerRadius, from: initialValue, to: newValue) { layer, value in
+                layer.cornerRadius = value
             }
         }
     }
@@ -51,8 +51,8 @@ extension LayerAnimator {
             }
 
             let initialValue = CGFloat(layer.opacity)
-            animate(.opacity, from: initialValue, to: newValue) { [weak self] value in
-                self?.layer.opacity = Float(clipUnit(value: value))
+            animate(.opacity, from: initialValue, to: newValue) { layer, value in
+                layer.opacity = Float(clipUnit(value: value))
             }
         }
     }
@@ -88,8 +88,8 @@ extension LayerAnimator {
             }
 
             animate(.backgroundColor, from: RGBAComponents(color: initialValue),
-                    to: RGBAComponents(color: targetValue)) { [weak self] components in
-                self?.layer.backgroundColor = components.uiColor.cgColor
+                    to: RGBAComponents(color: targetValue)) { layer, components in
+                layer.backgroundColor = components.uiColor.cgColor
             }
         }
     }
@@ -125,8 +125,8 @@ extension LayerAnimator {
             }
 
             animate(.borderColor, from: RGBAComponents(color: initialValue),
-                    to: RGBAComponents(color: targetValue)) { [weak self] components in
-                self?.layer.borderColor = components.uiColor.cgColor
+                    to: RGBAComponents(color: targetValue)) { layer, components in
+                layer.borderColor = components.uiColor.cgColor
             }
         }
     }
@@ -141,8 +141,8 @@ extension LayerAnimator {
             }
 
             let initialValue = layer.borderWidth
-            animate(.borderWidth, from: initialValue, to: newValue) { [weak self] value in
-                self?.layer.borderWidth = value
+            animate(.borderWidth, from: initialValue, to: newValue) { layer, value in
+                layer.borderWidth = value
             }
         }
     }
@@ -157,9 +157,9 @@ extension LayerAnimator {
             }
 
             let initialValue = CGFloat(layer.shadowOpacity)
-            animate(.shadowOpacity, from: initialValue, to: newValue) { [weak self] value in
+            animate(.shadowOpacity, from: initialValue, to: newValue) { layer, value in
                 let clippedValue = Float(clipUnit(value: value))
-                self?.layer.shadowOpacity = clippedValue
+                layer.shadowOpacity = clippedValue
             }
         }
     }
@@ -195,8 +195,8 @@ extension LayerAnimator {
             }
 
             animate(.shadowColor, from: RGBAComponents(color: initialValue),
-                    to: RGBAComponents(color: targetValue)) { [weak self] components in
-                self?.layer.shadowColor = components.uiColor.cgColor
+                    to: RGBAComponents(color: targetValue)) { layer, components in
+                layer.shadowColor = components.uiColor.cgColor
             }
         }
     }
@@ -212,8 +212,8 @@ extension LayerAnimator {
             }
 
             let initialValue = layer.shadowOffset
-            animate(.shadowOffset, from: initialValue, to: newValue) { [weak self] value in
-                self?.layer.shadowOffset = value
+            animate(.shadowOffset, from: initialValue, to: newValue) { layer, value in
+                layer.shadowOffset = value
             }
         }
     }
@@ -228,8 +228,8 @@ extension LayerAnimator {
             }
 
             let initialValue = CGFloat(layer.shadowRadius)
-            animate(.shadowRadius, from: initialValue, to: newValue) { [weak self] value in
-                self?.layer.shadowRadius = max(0, value)
+            animate(.shadowRadius, from: initialValue, to: newValue) { layer, value in
+                layer.shadowRadius = max(0, value)
             }
         }
     }
@@ -244,24 +244,21 @@ extension LayerAnimator {
         _ type: AnimatableProperty,
         from initialValue: T,
         to target: T,
-        update: @escaping (T) -> Void
+        update: @escaping (CALayer, T) -> Void
     ) where T.ValueType == T {
         AnimationController.shared.withPropertySettings { settings in
             let current = layer.animators[type] as? SpringAnimator<T>
             if settings.mode == .nonAnimated, current == nil {
                 // Share the clamping and color conversion used for animated values.
-                AnimationController.shared.withoutImplicitAnimations { update(target) }
+                AnimationController.shared.withoutImplicitAnimations { update(layer, target) }
                 return
             }
 
             let animation = current ?? SpringAnimator<T>(spring: settings.spring, value: initialValue, target: target)
             animation.configure(withSettings: settings)
             animation.target = target
-            animation.valueChanged = update
-            animation.completion = { [weak self] event in
-                if case .finished = event {
-                    self?.layer.animators.removeValue(forKey: type)
-                }
+            animation.bind(to: layer, update: update) { owner in
+                owner.animators.removeValue(forKey: type)
             }
             layer.animators[type] = animation
             animation.start()

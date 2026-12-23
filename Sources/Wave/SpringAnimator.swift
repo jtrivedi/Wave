@@ -214,6 +214,34 @@ public class SpringAnimator<T: SpringInterpolatable>: AnimatorProviding {
         state == .running && AnimationController.shared.currentAnimationParameters?.mode != .animated
     }
 
+    // The controller retains the spring while it runs. Its view or layer can go
+    // away sooner, even when a client keeps the public animator proxy alive.
+    func bind<Owner: AnyObject>(
+        to owner: Owner,
+        update: @escaping (Owner, T.ValueType) -> Void,
+        remove: @escaping (Owner) -> Void
+    ) {
+        valueChanged = { [weak owner, weak self] value in
+            guard let owner = owner else {
+                self?.cancelPropertyAnimation()
+                return
+            }
+            update(owner, value)
+        }
+        completion = { [weak owner] event in
+            if case .finished = event, let owner = owner {
+                remove(owner)
+            }
+        }
+    }
+
+    private func cancelPropertyAnimation() {
+        let cancelledGroup = group
+        group = nil
+        reset()
+        cancelledGroup?.cancel()
+    }
+
     func configure(withSettings settings: AnimationController.AnimationParameters) {
         if group !== settings.group {
             group?.retarget()

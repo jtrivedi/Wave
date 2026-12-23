@@ -74,8 +74,8 @@ extension ViewAnimator {
             let initialValue = view.center
             let velocity = AnimationController.shared.currentAnimationParameters?.gestureVelocity
             animate(.frameCenter, from: initialValue, to: newValue, velocity: velocity,
-                    currentValue: initialValue) { [weak self] value in
-                self?.view.center = value
+                    currentValue: initialValue) { view, value in
+                view.center = value
             }
         }
     }
@@ -90,8 +90,8 @@ extension ViewAnimator {
             }
 
             let initialValue = view.bounds.origin
-            animate(.boundsOrigin, from: initialValue, to: newValue) { [weak self] boundsOrigin in
-                self?.view.bounds.origin = boundsOrigin
+            animate(.boundsOrigin, from: initialValue, to: newValue) { view, boundsOrigin in
+                view.bounds.origin = boundsOrigin
             }
         }
     }
@@ -106,9 +106,8 @@ extension ViewAnimator {
             }
 
             let initialValue = view.bounds.size
-            animate(.boundsSize, from: initialValue, to: newValue) { [weak self] size in
-                guard let strongSelf = self else { return }
-                strongSelf.view.bounds = CGRect(origin: strongSelf.view.bounds.origin, size: size)
+            animate(.boundsSize, from: initialValue, to: newValue) { view, size in
+                view.bounds = CGRect(origin: view.bounds.origin, size: size)
             }
         }
     }
@@ -133,8 +132,8 @@ extension ViewAnimator {
             let targetValue = (newValue == UIColor.clear) ? backgroundColor.withAlphaComponent(0) : newValue
 
             animate(.backgroundColor, from: RGBAComponents(color: initialValue),
-                    to: RGBAComponents(color: targetValue)) { [weak self] components in
-                self?.view.backgroundColor = components.uiColor
+                    to: RGBAComponents(color: targetValue)) { view, components in
+                view.backgroundColor = components.uiColor
             }
         }
     }
@@ -223,13 +222,11 @@ extension ViewAnimator {
 
             // Negative components are clamped by the setter, so they still require a write.
             let currentScale = initialValue.x >= 0 && initialValue.y >= 0 ? initialValue : nil
-            animate(.scale, from: initialValue, to: newValue, currentValue: currentScale) { [weak self] value in
-                guard let strongSelf = self else { return }
-
-                var transform = strongSelf.view.transform
+            animate(.scale, from: initialValue, to: newValue, currentValue: currentScale) { view, value in
+                var transform = view.transform
                 transform.a = max(value.x, 0.0) // [1, 1]
                 transform.d = max(value.y, 0.0) // [2, 2]
-                strongSelf.view.transform = transform
+                view.transform = transform
             }
         }
     }
@@ -245,13 +242,11 @@ extension ViewAnimator {
             }
 
             let initialValue = CGPoint(x: view.transform.tx, y: view.transform.ty)
-            animate(.translation, from: initialValue, to: newValue) { [weak self] value in
-                guard let strongSelf = self else { return }
-
-                var transform = strongSelf.view.transform
+            animate(.translation, from: initialValue, to: newValue) { view, value in
+                var transform = view.transform
                 transform.tx = value.x
                 transform.ty = value.y
-                strongSelf.view.transform = transform
+                view.transform = transform
             }
         }
     }
@@ -268,13 +263,13 @@ extension ViewAnimator {
         to target: T,
         velocity: T.VelocityType? = nil,
         currentValue: T? = nil,
-        update: @escaping (T) -> Void
+        update: @escaping (UIView, T) -> Void
     ) where T.ValueType == T {
         AnimationController.shared.withPropertySettings { settings in
             let current = view.animators[type] as? SpringAnimator<T>
             if settings.mode == .nonAnimated, current == nil {
                 // Use the same value conversion as a spring. The block owns completion.
-                AnimationController.shared.withoutImplicitAnimations { update(target) }
+                AnimationController.shared.withoutImplicitAnimations { update(view, target) }
                 return
             }
 
@@ -284,11 +279,8 @@ extension ViewAnimator {
                 animation.velocity = velocity
             }
             animation.target = target
-            animation.valueChanged = update
-            animation.completion = { [weak self] event in
-                if case .finished = event {
-                    self?.view.animators.removeValue(forKey: type)
-                }
+            animation.bind(to: view, update: update) { owner in
+                owner.animators.removeValue(forKey: type)
             }
             view.animators[type] = animation
             if let currentValue = currentValue {

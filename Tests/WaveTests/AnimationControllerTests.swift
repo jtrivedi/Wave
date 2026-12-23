@@ -3,6 +3,7 @@
 //  Wave
 //
 
+import QuartzCore
 import XCTest
 @testable import Wave
 #if os(iOS)
@@ -234,7 +235,85 @@ final class AnimationControllerTests: XCTestCase {
         XCTAssertEqual(link.stops, 0)
     }
 
+    func testLayerDeallocationCancelsUndampedMotionAndReleasesCompletion() {
+        final class Token {}
+        weak var owner: CALayer?
+        weak var heldToken: Token?
+        weak var motion: SpringAnimator<CGFloat>?
+        var callbacks = 0
+        autoreleasepool {
+            let layer = CALayer()
+            owner = layer
+            let token = Token()
+            heldToken = token
+            Wave.animate(withSpring: Spring(dampingRatio: 0, response: 1)) {
+                layer.animator.cornerRadius = 10
+                layer.animator.opacity = 0.5
+            } completion: { [token] finished, retargeted in
+                _ = token
+                XCTAssertFalse(finished)
+                XCTAssertFalse(retargeted)
+                callbacks += 1
+            }
+            motion = layer.animators[.cornerRadius] as? SpringAnimator<CGFloat>
+            XCTAssertEqual(controller.scheduledAnimationCount, 2)
+        }
+        XCTAssertNil(owner)
+        XCTAssertNotNil(heldToken)
+        XCTAssertNotNil(motion)
+        link.tick(dt)
+        XCTAssertNil(motion)
+        XCTAssertNil(heldToken)
+        XCTAssertEqual(callbacks, 1)
+        XCTAssertEqual(controller.scheduledAnimationCount, 0)
+        XCTAssertEqual(link.stops, 1)
+    }
+
+    func testLossOfOneOwnerLeavesSurvivingPropertiesRunning() {
+        let survivor = CALayer()
+        var keptProxy: LayerAnimator?
+        var cancellations = 0
+        autoreleasepool {
+            let layer = CALayer()
+            keptProxy = layer.animator
+            Wave.animate(withSpring: .defaultAnimated) {
+                layer.animator.cornerRadius = 10
+                survivor.animator.shadowRadius = 20
+            } completion: { finished, retargeted in
+                XCTAssertFalse(finished)
+                XCTAssertFalse(retargeted)
+                cancellations += 1
+            }
+        }
+        XCTAssertNil(keptProxy?.layer)
+        withExtendedLifetime(keptProxy) { link.tick(dt) }
+        XCTAssertEqual(cancellations, 1)
+        XCTAssertEqual(controller.scheduledAnimationCount, 1)
+        XCTAssertTrue(link.isRunning)
+        for _ in 0...Int(Spring.defaultAnimated.settlingDuration / dt) { link.tick(dt) }
+        XCTAssertEqual(survivor.shadowRadius, 20)
+        XCTAssertTrue(survivor.animators.isEmpty)
+        XCTAssertEqual(cancellations, 1)
+        XCTAssertEqual(link.stops, 1)
+    }
+
     #if os(iOS)
+    func testViewDeallocationWithRetainedProxyStopsLink() {
+        var keptProxy: ViewAnimator?
+        autoreleasepool {
+            let view = UIView()
+            keptProxy = view.animator
+            Wave.animate(withSpring: .defaultAnimated) {
+                view.animator.center = CGPoint(x: 30, y: 40)
+                view.animator.scale = CGPoint(x: 2, y: 2)
+            }
+        }
+        XCTAssertNil(keptProxy?.view)
+        withExtendedLifetime(keptProxy) { link.tick(dt) }
+        XCTAssertEqual(controller.scheduledAnimationCount, 0)
+        XCTAssertEqual(link.stops, 1)
+    }
+
     func testExplicitAndImplicitWritesNeverStartTheLink() {
         let view = UIView()
         var completions = 0

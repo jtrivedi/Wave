@@ -128,12 +128,12 @@ internal class AnimationController {
         updates()
     }
 
-    private func deliver(_ block: @escaping CompletionBlock, retargeted: Bool) {
+    private func deliver(_ block: @escaping CompletionBlock, result: AnimationGroup.Result) {
         if currentAnimationParameters != nil {
             // Do not inherit a partially applied block or any enclosing block's settings.
-            deferredCompletions.append { block(!retargeted, retargeted) }
+            deferredCompletions.append { block(result == .finished, result == .retargeted) }
         } else {
-            block(!retargeted, retargeted)
+            block(result == .finished, result == .retargeted)
         }
     }
 }
@@ -148,6 +148,10 @@ extension AnimationController {
 
     // Only blocks with a completion need to track their participating animators.
     final class AnimationGroup {
+        enum Result {
+            case finished, retargeted, cancelled
+        }
+
         let id = UUID()
         private var completion: CompletionBlock?
         private var pending = Set<UUID>()
@@ -174,19 +178,23 @@ extension AnimationController {
         private func finishIfReady() {
             // Immediate writes and empty blocks both leave no outstanding work.
             if isClosed && pending.isEmpty {
-                resolve(retargeted: false)
+                resolve(.finished)
             }
         }
 
         func retarget() {
-            resolve(retargeted: true)
+            resolve(.retargeted)
         }
 
-        private func resolve(retargeted: Bool) {
+        func cancel() {
+            resolve(.cancelled)
+        }
+
+        private func resolve(_ result: Result) {
             guard let block = completion else { return }
             // Consume the handler before calling client code, which may start another group.
             completion = nil
-            AnimationController.shared.deliver(block, retargeted: retargeted)
+            AnimationController.shared.deliver(block, result: result)
         }
     }
 
