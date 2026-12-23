@@ -65,6 +65,43 @@ final class PropertyStartTests: XCTestCase {
         XCTAssertTrue(view.animators.isEmpty)
     }
 
+    func testGestureHandoffToTheSameCenterTargetStartsFreshMotion() throws {
+        for velocity in [CGPoint(x: 800, y: -400), .zero] {
+            let view = UIView(frame: CGRect(x: 0, y: 0, width: 20, height: 20))
+            let target = CGPoint(x: 100, y: 100)
+            var events: [String] = []
+            Wave.animate(withSpring: .defaultInteractive) {
+                view.animator.center = target
+            } completion: { _, retargeted in
+                if retargeted { events.append("interrupted") }
+            }
+            let center = try XCTUnwrap(view.animators[.frameCenter] as? SpringAnimator<CGPoint>)
+            let dt = 1.0 / 60
+            for _ in 0..<21 { AnimationController.shared.updateAnimations(dt: dt) }
+            XCTAssertEqual(center.state, .running)
+            let before = view.center
+
+            Wave.animate(withSpring: .defaultInteractive, gestureVelocity: velocity) {
+                view.animator.origin = CGPoint(x: 90, y: 90)
+            } completion: { finished, _ in
+                if finished { events.append("release") }
+            }
+
+            XCTAssertEqual(view.center, before)
+            XCTAssertEqual(center.velocity, velocity)
+            XCTAssertEqual(center.runningTime, 0)
+            XCTAssertEqual(events, ["interrupted"])
+            AnimationController.shared.updateAnimations(dt: dt)
+            XCTAssertEqual(center.state, .running)
+            XCTAssertEqual(events, ["interrupted"])
+            if velocity != .zero { XCTAssertGreaterThan(view.center.x, target.x) }
+            for _ in 0..<24 { AnimationController.shared.updateAnimations(dt: dt) }
+            XCTAssertEqual(view.center, target)
+            XCTAssertEqual(events, ["interrupted", "release"])
+            XCTAssertTrue(view.animators.isEmpty)
+        }
+    }
+
     func testRetargetRepairsADirectChangeBeforeTheNextFrame() {
         let view = ObservedView()
         Wave.animate(withSpring: .defaultAnimated) {

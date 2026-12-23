@@ -250,7 +250,11 @@ public class SpringAnimator<T: SpringInterpolatable>: AnimatorProviding {
         cancelledGroup?.cancel()
     }
 
-    func configure(withSettings settings: AnimationController.AnimationParameters) {
+    func configure(
+        withSettings settings: AnimationController.AnimationParameters,
+        target: T.ValueType,
+        velocity: T.VelocityType? = nil
+    ) {
         if group !== settings.group {
             group?.retarget()
             group = settings.group
@@ -258,6 +262,15 @@ public class SpringAnimator<T: SpringInterpolatable>: AnimatorProviding {
         }
         self.mode = settings.mode
         self.spring = settings.spring
+        if let velocity = velocity {
+            self.velocity = velocity
+            // A gesture can end at the previous destination. Its new velocity
+            // needs a full settling window even when the target did not change.
+            if state == .running, mode == .animated, self.target == target {
+                beginRun()
+            }
+        }
+        self.target = target
     }
 
     func reset(preservingVelocity: Bool = false) {

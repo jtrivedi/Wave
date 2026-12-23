@@ -67,12 +67,14 @@ extension ViewAnimator {
             runningCenterAnimator?.target ?? view.center
         }
         set {
-            guard center != newValue || runningCenterAnimator?.needsImmediateOverride == true else {
+            let initialValue = view.center
+            let current = runningCenterAnimator
+            let velocity = AnimationController.shared.currentAnimationParameters?.gestureVelocity
+            guard (current?.target ?? initialValue) != newValue || current?.needsImmediateOverride == true
+                    || (current != nil && velocity != nil) else {
                 return
             }
 
-            let initialValue = view.center
-            let velocity = AnimationController.shared.currentAnimationParameters?.gestureVelocity
             animate(.frameCenter, from: initialValue, to: newValue, velocity: velocity,
                     currentValue: initialValue) { view, value in
                 view.center = value
@@ -274,11 +276,7 @@ extension ViewAnimator {
             }
 
             let animation = current ?? SpringAnimator<T>(spring: settings.spring, value: initialValue, target: target)
-            animation.configure(withSettings: settings)
-            if let velocity = velocity {
-                animation.velocity = velocity
-            }
-            animation.target = target
+            animation.configure(withSettings: settings, target: target, velocity: velocity)
             // Owner and setter are fixed for this property. Retargets only change motion settings.
             if current == nil {
                 animation.bind(to: view, update: update) { owner in
