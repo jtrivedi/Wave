@@ -43,7 +43,7 @@ public class Wave {
      
      - parameter animations: A block containing the changes to your views' animatable properties. Note that for animations to work correctly, you must set values on the view's `animator`, not just the view itself. For example, to animate a view's alpha, use `myView.animator.alpha = 1.0` instead of `myView.alpha = 1.0`.
      
-     - parameter completion: Called once after every property finishes, or with (false, true) if another block retargets a participating property. Multiple writes to one property in this block share a single completion.
+     - parameter completion: Called once after every property finishes, or with (false, true) if another block retargets a participating property. Multiple writes to one property in this block share a single completion. Empty and immediate blocks complete after the enclosing animation blocks finish their writes, before the outermost call returns.
      */
     public static func animate(
         withSpring spring: Spring,

@@ -108,27 +108,28 @@ extension AnimationController {
         private var completion: CompletionBlock?
         private var pending = Set<UUID>()
         private var isClosed = false
-        private var hadMembers = false
 
         init(completion: @escaping CompletionBlock) {
             self.completion = completion
         }
 
         func add(_ id: UUID) {
-            hadMembers = true
             pending.insert(id)
         }
 
         func finish(_ id: UUID) {
             pending.remove(id)
-            if isClosed && pending.isEmpty {
-                resolve(retargeted: false)
-            }
+            finishIfReady()
         }
 
         func close() {
             isClosed = true
-            if hadMembers && pending.isEmpty {
+            finishIfReady()
+        }
+
+        private func finishIfReady() {
+            // Immediate writes and empty blocks both leave no outstanding work.
+            if isClosed && pending.isEmpty {
                 resolve(retargeted: false)
             }
         }

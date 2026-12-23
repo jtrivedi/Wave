@@ -160,5 +160,48 @@ final class AnimationGroupTests: XCTestCase {
         finish(try XCTUnwrap(first.animators[.frameCenter] as? SpringAnimator<CGPoint>))
         XCTAssertEqual(events, ["interrupted", "replacement"])
     }
+
+    func testEmptyAndUnchangedGroupsFinishAndReleaseTheirHandlers() {
+        let view = UIView()
+        for empty in [true, false] {
+            var completions = 0
+            var token: NSObject? = NSObject()
+            weak var captured = token
+
+            Wave.animate(withSpring: .defaultAnimated) {
+                if !empty { view.animator.center = view.center }
+            } completion: { [token] finished, retargeted in
+                XCTAssertNotNil(token)
+                XCTAssertTrue(finished)
+                XCTAssertFalse(retargeted)
+                XCTAssertNil(AnimationController.shared.currentAnimationParameters)
+                completions += 1
+            }
+
+            token = nil
+            XCTAssertNil(captured)
+            XCTAssertEqual(completions, 1)
+            XCTAssertTrue(view.animators.isEmpty)
+        }
+    }
+
+    func testNestedEmptyGroupDoesNotFinishAnUnrelatedAnimation() throws {
+        let view = UIView()
+        var events: [String] = []
+
+        Wave.animate(withSpring: .defaultAnimated) {
+            view.animator.center = CGPoint(x: 40, y: 20)
+            Wave.animate(withSpring: .defaultAnimated) {} completion: { _, _ in
+                events.append("empty")
+            }
+            XCTAssertTrue(events.isEmpty)
+        } completion: { _, _ in
+            events.append("animated")
+        }
+
+        XCTAssertEqual(events, ["empty"])
+        finish(try XCTUnwrap(view.animators[.frameCenter] as? SpringAnimator<CGPoint>))
+        XCTAssertEqual(events, ["empty", "animated"])
+    }
 }
 #endif
