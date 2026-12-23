@@ -1,0 +1,103 @@
+//
+//  ImplicitActionTests.swift
+//  Wave
+//
+
+import QuartzCore
+import XCTest
+@testable import Wave
+
+final class ImplicitActionTests: XCTestCase {
+    private final class Probe: NSObject, CAAction {
+        var calls = 0
+
+        func run(forKey event: String, object anObject: Any, arguments dict: [AnyHashable: Any]?) {
+            calls += 1
+        }
+    }
+
+    private func checkActions(_ body: (CALayer) -> Void) {
+        CATransaction.begin()
+        CATransaction.setDisableActions(false)
+        CATransaction.setAnimationDuration(3)
+        defer { CATransaction.commit() }
+
+        // An actual CAAction catches a missed scope even when model values look correct.
+        let layer = CALayer()
+        let probe = Probe()
+        layer.actions = ["cornerRadius": probe]
+        layer.cornerRadius = 1
+        XCTAssertEqual(probe.calls, 1)
+
+        body(layer)
+
+        XCTAssertEqual(probe.calls, 1)
+        XCTAssertFalse(CATransaction.disableActions())
+        XCTAssertEqual(CATransaction.animationDuration(), 3)
+        layer.cornerRadius = 99
+        XCTAssertEqual(probe.calls, 2)
+    }
+
+    func testAnimationClosureAndImmediateCompletionSuppressImplicitActions() {
+        checkActions { layer in
+            var calls = 0
+            Wave.animate(withSpring: .defaultNonAnimated) {
+                layer.cornerRadius = 2
+                layer.animator.cornerRadius = 3
+                CATransaction.setAnimationDuration(4)
+            } completion: { finished, _ in
+                calls += 1
+                XCTAssertTrue(finished)
+                XCTAssertEqual(layer.cornerRadius, 3)
+                XCTAssertNotEqual(CATransaction.animationDuration(), 4)
+                layer.cornerRadius = 4
+                CATransaction.setAnimationDuration(5)
+            }
+            XCTAssertEqual(calls, 1)
+        }
+    }
+
+    func testEmptyAndInterruptedCompletionsEachGetTheirOwnScope() {
+        checkActions { layer in
+            var events: [String] = []
+            Wave.animate(withSpring: .defaultAnimated) {
+                layer.animator.cornerRadius = 10
+            } completion: { _, interrupted in
+                XCTAssertTrue(interrupted)
+                layer.cornerRadius = 4
+                CATransaction.setDisableActions(false)
+                CATransaction.setAnimationDuration(8)
+                events.append("interrupted")
+            }
+
+            Wave.animate(withSpring: .defaultNonAnimated) {
+                layer.animator.cornerRadius = 3
+                Wave.animate(withSpring: .defaultAnimated) {} completion: { finished, _ in
+                    XCTAssertTrue(finished)
+                    XCTAssertNotEqual(CATransaction.animationDuration(), 8)
+                    layer.cornerRadius = 5
+                    events.append("empty")
+                }
+                XCTAssertTrue(events.isEmpty)
+            }
+            XCTAssertEqual(events, ["interrupted", "empty"])
+            XCTAssertEqual(layer.cornerRadius, 5)
+        }
+    }
+
+    func testPropertyFramesAndNaturalCompletionSuppressImplicitActions() {
+        checkActions { layer in
+            var completions = 0
+            Wave.animate(withSpring: .defaultInteractive) {
+                layer.animator.cornerRadius = 10
+            } completion: { finished, _ in
+                XCTAssertTrue(finished)
+                layer.cornerRadius = 12
+                completions += 1
+            }
+            for _ in 0..<40 { AnimationController.shared.updateAnimations(dt: 1.0 / 60) }
+            XCTAssertEqual(completions, 1)
+            XCTAssertEqual(layer.cornerRadius, 12)
+        }
+    }
+}

@@ -344,16 +344,17 @@ final class SpringTests: XCTestCase {
         XCTAssertEqual(CATransaction.animationDuration(), 1)
     }
 
-    func testAnimationBlockLeavesUnrelatedTransactionsAlone() {
+    func testAnimationBlockDisablesActionsAndRestoresOuterTransaction() {
         CATransaction.begin()
         CATransaction.setDisableActions(false)
         defer { CATransaction.commit() }
 
         Wave.animate(withSpring: .defaultNonAnimated) {
-            XCTAssertFalse(CATransaction.disableActions())
+            XCTAssertTrue(CATransaction.disableActions())
         } completion: { _, _ in
-            XCTAssertFalse(CATransaction.disableActions())
+            XCTAssertTrue(CATransaction.disableActions())
         }
+        XCTAssertFalse(CATransaction.disableActions())
     }
 
     func testResponseDuration() throws {

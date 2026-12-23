@@ -15,6 +15,9 @@ public class Wave {
     /**
      Performs animations based on the `Spring` value provided.
      
+     Wave disables implicit Core Animation actions while running the animations and completion closures.
+     This includes direct layer writes inside either closure. The caller's transaction settings are restored afterward.
+
      **Note**: For animations to work correctly, you must set values on the view's `animator`, not just the view itself. For example, to animate a view's alpha, use `myView.animator.alpha = 1.0` instead of `myView.alpha = 1.0`.
      
      For a full list of the various `UIView` and `CALayer` animatable properties that Wave supports, see `ViewAnimator` and `LayerAnimator`.

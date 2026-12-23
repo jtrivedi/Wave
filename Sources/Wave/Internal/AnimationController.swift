@@ -76,7 +76,7 @@ internal class AnimationController {
 
     func runAnimationBlock(settings: AnimationParameters, animations: () -> Void) {
         animationSettingsStack.push(settings: settings)
-        animations()
+        withoutImplicitAnimations(animations)
         settings.group?.close()
         animationSettingsStack.pop()
 
@@ -85,7 +85,7 @@ internal class AnimationController {
             let callbacks = deferredCompletions
             deferredCompletions = []
             for callback in callbacks {
-                callback()
+                withoutImplicitAnimations(callback)
             }
         }
     }
@@ -137,7 +137,9 @@ internal class AnimationController {
             // Do not inherit a partially applied block or any enclosing block's settings.
             deferredCompletions.append { block(result == .finished, result == .retargeted) }
         } else {
-            block(result == .finished, result == .retargeted)
+            withoutImplicitAnimations {
+                block(result == .finished, result == .retargeted)
+            }
         }
     }
 }
