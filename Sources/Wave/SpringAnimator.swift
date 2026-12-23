@@ -150,6 +150,18 @@ public class SpringAnimator<T: SpringInterpolatable>: AnimatorProviding {
         AnimationController.shared.runPropertyAnimation(self)
     }
 
+    // Only Wave's geometry setters can prove the zero-time value is already on screen.
+    // Public start() must still publish, including on a running spring.
+    func startProperty(at currentValue: T.ValueType) {
+        guard mode == .animated, spring.response > 0, !integralizeValues,
+              value == currentValue, (runningTime ?? 0) < settlingTime else {
+            start()
+            return
+        }
+        state = .running
+        AnimationController.shared.updateScheduling(for: self)
+    }
+
     /**
      Stops the animation at the current value.
 

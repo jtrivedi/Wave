@@ -77,6 +77,10 @@ internal class AnimationController {
         }
 
         // Decide after callbacks. Even an immediate finish can start another run.
+        updateScheduling(for: animation)
+    }
+
+    func updateScheduling(for animation: AnimatorProviding) {
         if animation.state == .running {
             animations[animation.id] = animation
         } else {

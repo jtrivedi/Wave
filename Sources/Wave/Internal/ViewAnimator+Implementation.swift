@@ -97,7 +97,7 @@ extension ViewAnimator {
                 self?.view.center = value
             }
 
-            start(animation: animation, type: animationType)
+            start(animation: animation, type: animationType, currentValue: initialValue)
         }
     }
 
@@ -323,7 +323,9 @@ extension ViewAnimator {
                 strongSelf.view.transform = transform
             }
 
-            start(animation: animation, type: animationType)
+            // Negative components are clamped by the setter, so they still require a write.
+            let currentScale = initialValue.x >= 0 && initialValue.y >= 0 ? initialValue : nil
+            start(animation: animation, type: animationType, currentValue: currentScale)
         }
     }
 
@@ -372,14 +374,18 @@ extension ViewAnimator {
 
     // MARK: - Internal
 
-    private func start<T>(animation: SpringAnimator<T>, type: AnimatableProperty) {
+    private func start<T>(animation: SpringAnimator<T>, type: AnimatableProperty, currentValue: T.ValueType? = nil) {
         animation.completion = { [weak self] event in
             if case .finished = event {
                 self?.view.animators.removeValue(forKey: type)
             }
         }
         view.animators[type] = animation
-        animation.start()
+        if let currentValue = currentValue {
+            animation.startProperty(at: currentValue)
+        } else {
+            animation.start()
+        }
     }
 
     private var runningCenterAnimator: SpringAnimator<CGPoint>? {
