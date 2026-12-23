@@ -36,7 +36,7 @@ public class SpringAnimator<T: SpringInterpolatable>: AnimatorProviding {
         didSet {
             switch (oldValue, state) {
             case (.inactive, .running), (.ended, .running):
-                self.startTime = CACurrentMediaTime()
+                beginRun()
 
             default:
                 break
@@ -72,7 +72,7 @@ public class SpringAnimator<T: SpringInterpolatable>: AnimatorProviding {
             }
 
             if state == .running {
-                self.startTime = CACurrentMediaTime()
+                beginRun()
 
                 let event = Event.retargeted(from: oldValue, to: newValue)
                 completion?(event)
@@ -119,6 +119,12 @@ public class SpringAnimator<T: SpringInterpolatable>: AnimatorProviding {
     var groupUUID: UUID?
 
     var startTime: TimeInterval?
+    private var runID: UInt64 = 0
+
+    private func beginRun() {
+        runID &+= 1
+        startTime = CACurrentMediaTime()
+    }
 
     /**
      Creates a new animation with a given `Spring`, and optionally, an initial and target value.
@@ -232,6 +238,7 @@ public class SpringAnimator<T: SpringInterpolatable>: AnimatorProviding {
         self.velocity = newVelocity
 
         let animationFinished = (runningTime >= settlingTime) || !isAnimated
+        let frameRunID = runID
 
         if animationFinished {
             self.value = target
@@ -242,7 +249,8 @@ public class SpringAnimator<T: SpringInterpolatable>: AnimatorProviding {
             valueChanged?(callbackValue)
         }
 
-        if animationFinished {
+        // valueChanged can retarget or restart this animator, even at the same target.
+        if animationFinished, runID == frameRunID, self.target == target {
             finish(at: target)
         }
     }

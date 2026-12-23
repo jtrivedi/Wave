@@ -184,6 +184,56 @@ final class SpringTests: XCTestCase {
         XCTAssertEqual(finishedValues, [1])
     }
 
+    func testRetargetFromFinalValueChange() {
+        let animator = SpringAnimator<CGFloat>(spring: .defaultAnimated, value: 0, target: 1)
+        var finishedValues: [CGFloat] = []
+        animator.completion = { event in
+            if case .finished(let value) = event {
+                finishedValues.append(value)
+            }
+        }
+        animator.valueChanged = { [unowned animator] value in
+            if value == 1 {
+                animator.target = 2
+            }
+        }
+
+        animator.start()
+        animator.startTime? -= animator.settlingTime
+        animator.updateAnimation(dt: dt)
+        XCTAssertTrue(finishedValues.isEmpty)
+        XCTAssertEqual(animator.state, .running)
+        XCTAssertEqual(animator.target, 2)
+
+        animator.startTime? -= animator.settlingTime
+        animator.updateAnimation(dt: dt)
+        XCTAssertEqual(finishedValues, [2])
+        XCTAssertEqual(animator.value, 2)
+    }
+
+    func testRestartAtSameTargetFromFinalValueChange() {
+        let animator = SpringAnimator<CGFloat>(spring: .defaultNonAnimated, value: 0, target: 1)
+        var finishedValues: [CGFloat] = []
+        animator.completion = { event in
+            if case .finished(let value) = event {
+                finishedValues.append(value)
+            }
+        }
+        animator.valueChanged = { [unowned animator] _ in
+            animator.valueChanged = nil
+            animator.stop()
+            animator.spring = .defaultAnimated
+            animator.velocity = 7
+            animator.start()
+        }
+
+        animator.start()
+        XCTAssertEqual(finishedValues, [1])
+        XCTAssertEqual(animator.state, .running)
+        XCTAssertEqual(animator.velocity, 7)
+        animator.stop()
+    }
+
     func testResponseDuration() throws {
         let tightSpring = Spring(dampingRatio: 1.0, response: 0.2)
         let looseSpring = Spring(dampingRatio: 1.0, response: 0.8)
