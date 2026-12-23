@@ -42,7 +42,10 @@ public class Wave {
      
      - parameter mode: _Optional_. Determines if the `animations` block will be run with animation (default), or non-animatedly. See `AnimationMode` for information on when to use a non-animated mode.
      
-     - parameter gestureVelocity: _Optional_. If provided, this value will be used to set the `velocity` of whatever underlying animations run in the `animations` block. This should be primarily used to "inject" the velocity of a gesture recognizer (when the gesture ends) into the animations.
+     - parameter gestureVelocity: Optional release velocity in points per second for the view's center.
+       Setting `origin` or the position of `frame` also updates `center`. Supplying a velocity
+       to a moving center starts a fresh settling interval even when its target is unchanged.
+       Bounds, scale, translation and layer properties keep their own velocities.
      
      - parameter animations: A block containing the changes to your views' animatable properties. Note that for animations to work correctly, you must set values on the view's `animator`, not just the view itself. For example, to animate a view's alpha, use `myView.animator.alpha = 1.0` instead of `myView.alpha = 1.0`.
      

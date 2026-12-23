@@ -65,6 +65,34 @@ final class PropertyStartTests: XCTestCase {
         XCTAssertTrue(view.animators.isEmpty)
     }
 
+    func testGestureVelocityOnlyReachesThePositionalPartOfFrame() throws {
+        let view = UIView(frame: CGRect(x: 0, y: 0, width: 20, height: 20))
+        let velocity = CGPoint(x: 120, y: -45)
+        let frame = CGRect(x: 90, y: 80, width: 60, height: 40)
+        Wave.animate(withSpring: .defaultInteractive, gestureVelocity: velocity) {
+            view.animator.frame = frame
+            view.animator.scale = CGPoint(x: 2, y: 2)
+            view.animator.translation = CGPoint(x: 10, y: 30)
+            view.layer.animator.cornerRadius = 12
+        }
+
+        let center = try XCTUnwrap(view.animators[.frameCenter] as? SpringAnimator<CGPoint>)
+        let size = try XCTUnwrap(view.animators[.boundsSize] as? SpringAnimator<CGSize>)
+        let scale = try XCTUnwrap(view.animators[.scale] as? SpringAnimator<CGPoint>)
+        let translation = try XCTUnwrap(view.animators[.translation] as? SpringAnimator<CGPoint>)
+        let radius = try XCTUnwrap(view.layer.animators[.cornerRadius] as? SpringAnimator<CGFloat>)
+        XCTAssertEqual(center.velocity, velocity)
+        XCTAssertEqual(size.velocity, .zero)
+        XCTAssertEqual(scale.velocity, .zero)
+        XCTAssertEqual(translation.velocity, .zero)
+        XCTAssertEqual(radius.velocity, .zero)
+        for _ in 0..<24 { AnimationController.shared.updateAnimations(dt: 1.0 / 60) }
+        XCTAssertEqual(view.center, CGPoint(x: frame.midX, y: frame.midY))
+        XCTAssertEqual(view.bounds.size, frame.size)
+        XCTAssertTrue(view.animators.isEmpty)
+        XCTAssertTrue(view.layer.animators.isEmpty)
+    }
+
     func testGestureHandoffToTheSameCenterTargetStartsFreshMotion() throws {
         for velocity in [CGPoint(x: 800, y: -400), .zero] {
             let view = UIView(frame: CGRect(x: 0, y: 0, width: 20, height: 20))

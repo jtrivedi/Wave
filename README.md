@@ -65,7 +65,6 @@ if panGestureRecognizer.state == .ended {
     // Create a spring with some bounciness. `response` affects the animation's duration.
     let animatedSpring = Spring(dampingRatio: 0.68, response: 0.80)
 
-    // Get the gesture's lift-off velocity, and pass it into the Wave animation.
     let gestureVelocity = panGestureRecognizer.velocity(in: view)
 
     Wave.animate(withSpring: animatedSpring, gestureVelocity: gestureVelocity) {
@@ -76,7 +75,9 @@ if panGestureRecognizer.state == .ended {
 }
 ```
 
-Note that at _any_ time, you can _retarget_ the view’s `center` property to somewhere else, and it’ll gracefully animate.
+You can change a moving view’s `center` at any time. Wave carries the current velocity into the new motion.
+
+Pass `gestureVelocity` in points per second to give the center a release velocity. This also applies to `origin` and the position of `frame`, which use `center`. Bounds, scale, translation and layer properties keep their own velocities. A moving center can take a new velocity even when the destination is unchanged.
 
 ##### Supported Animatable Properties
 
