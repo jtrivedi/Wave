@@ -47,7 +47,13 @@ struct RGBAComponents: Equatable {
         var g: CGFloat = 0
         var b: CGFloat = 0
         var a: CGFloat = 0
+        #if os(macOS)
+        // NSColor raises an exception for getRed on grayscale colors, including clear.
+        // Match the RGB space used to reconstruct colors and leave unsupported colors transparent.
+        color.usingColorSpace(.extendedSRGB)?.getRed(&r, green: &g, blue: &b, alpha: &a)
+        #else
         color.getRed(&r, green: &g, blue: &b, alpha: &a)
+        #endif
         self.init(r: r, g: g, b: b, a: a)
     }
 

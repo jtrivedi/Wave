@@ -23,6 +23,37 @@ final class DirectPropertyTests: XCTestCase {
         }
     }
 
+    func testImmediateLayerColorsKeepTheirOwnRGBWhenCleared() throws {
+        let layer = CALayer()
+        layer.animator.backgroundColor = WaveColor.red.cgColor
+        layer.animator.borderColor = WaveColor.green.cgColor
+        layer.animator.shadowColor = WaveColor.blue.cgColor
+        Wave.animate(withSpring: .defaultNonAnimated) {
+            layer.animator.backgroundColor = WaveColor.clear.cgColor
+            layer.animator.borderColor = WaveColor.clear.cgColor
+            layer.animator.shadowColor = WaveColor.clear.cgColor
+        }
+        for (result, source) in [(layer.backgroundColor, WaveColor.red),
+                                 (layer.borderColor, WaveColor.green),
+                                 (layer.shadowColor, WaveColor.blue)] {
+            let actual = WaveColor(_cgColor: try XCTUnwrap(result))
+            XCTAssertEqual(actual.rgbaComponents, source.withAlphaComponent(0).rgbaComponents)
+        }
+        XCTAssertTrue(layer.animators.isEmpty)
+    }
+
+    #if os(macOS)
+    func testGrayscaleColorCanBeInterpolatedOnMac() {
+        let color = WaveColor(white: 0.5, alpha: 0.25)
+        let result = WaveColor.interpolate(from: color, to: .white, with: 0.5).rgbaComponents
+        XCTAssertEqual(result.a, 0.625, accuracy: 0.001)
+        XCTAssertEqual(result.r, result.g, accuracy: 0.001)
+        XCTAssertEqual(result.g, result.b, accuracy: 0.001)
+        XCTAssertGreaterThan(result.r, 0.5)
+        XCTAssertLessThan(result.r, 1)
+    }
+    #endif
+
     func testImplicitLayerWritesDoNotRepeatThePropertyLookup() {
         func reads(explicit: Bool) -> Int {
             let layer = ObservedLayer()
