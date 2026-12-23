@@ -71,31 +71,12 @@ extension ViewAnimator {
                 return
             }
 
-            guard let settings = AnimationController.shared.currentAnimationParameters else {
-                Wave.animate(withSpring: .defaultNonAnimated, mode: .nonAnimated) {
-                    self.view.animator.center = newValue
-                }
-                return
-            }
-
             let initialValue = view.center
-            let targetValue = newValue
-
-            let animationType = AnimatableProperty.frameCenter
-
-            let animation = (runningCenterAnimator ?? SpringAnimator<CGPoint>(spring: settings.spring, value: initialValue, target: targetValue))
-            animation.configure(withSettings: settings)
-
-            if let gestureVelocity = settings.gestureVelocity {
-                animation.velocity = gestureVelocity
-            }
-
-            animation.target = targetValue
-            animation.valueChanged = { [weak self] value in
+            let velocity = AnimationController.shared.currentAnimationParameters?.gestureVelocity
+            animate(.frameCenter, from: initialValue, to: newValue, velocity: velocity,
+                    currentValue: initialValue) { [weak self] value in
                 self?.view.center = value
             }
-
-            start(animation: animation, type: animationType, currentValue: initialValue)
         }
     }
 
@@ -108,27 +89,10 @@ extension ViewAnimator {
                 return
             }
 
-            guard let settings = AnimationController.shared.currentAnimationParameters else {
-                Wave.animate(withSpring: .defaultNonAnimated, mode: .nonAnimated) {
-                    self.boundsOrigin = newValue
-                }
-                return
-            }
-
             let initialValue = view.bounds.origin
-            let targetValue = newValue
-
-            let animationType = AnimatableProperty.boundsOrigin
-
-            let animation = (runningBoundsOriginAnimator ?? SpringAnimator<CGPoint>(spring: settings.spring, value: initialValue, target: targetValue))
-            animation.configure(withSettings: settings)
-
-            animation.target = targetValue
-            animation.valueChanged = { [weak self] boundsOrigin in
+            animate(.boundsOrigin, from: initialValue, to: newValue) { [weak self] boundsOrigin in
                 self?.view.bounds.origin = boundsOrigin
             }
-
-            start(animation: animation, type: animationType)
         }
     }
 
@@ -141,28 +105,11 @@ extension ViewAnimator {
                 return
             }
 
-            guard let settings = AnimationController.shared.currentAnimationParameters else {
-                Wave.animate(withSpring: .defaultNonAnimated, mode: .nonAnimated) {
-                    self.boundsSize = newValue
-                }
-                return
-            }
-
             let initialValue = view.bounds.size
-            let targetValue = newValue
-
-            let animationType = AnimatableProperty.boundsSize
-
-            let animation = (runningBoundsSizeAnimator ?? SpringAnimator<CGSize>(spring: settings.spring, value: initialValue, target: targetValue))
-            animation.configure(withSettings: settings)
-
-            animation.target = targetValue
-            animation.valueChanged = { [weak self] size in
+            animate(.boundsSize, from: initialValue, to: newValue) { [weak self] size in
                 guard let strongSelf = self else { return }
                 strongSelf.view.bounds = CGRect(origin: strongSelf.view.bounds.origin, size: size)
             }
-
-            start(animation: animation, type: animationType)
         }
     }
 
@@ -179,40 +126,16 @@ extension ViewAnimator {
                 return
             }
 
-            guard let settings = AnimationController.shared.currentAnimationParameters else {
-                Wave.animate(withSpring: .defaultNonAnimated, mode: .nonAnimated) {
-                    self.view.animator.backgroundColor = newValue
-                }
-                return
-            }
-
             // `nil` and `.clear` are the same -- they both are represented by `.white` with an alpha of zero.
             let initialValue = view.backgroundColor ?? .clear
 
             // Animating to `clear` or `nil` really just animates the alpha component down to zero. Retain the other color components.
             let targetValue = (newValue == UIColor.clear) ? backgroundColor.withAlphaComponent(0) : newValue
 
-            let animationType = AnimatableProperty.backgroundColor
-
-            let initialValueComponents = RGBAComponents(color: initialValue)
-            let targetValueComponents = RGBAComponents(color: targetValue)
-
-            let animation = (runningBackgroundColorAnimator ??
-                             SpringAnimator<RGBAComponents>(
-                                spring: settings.spring,
-                                value: initialValueComponents,
-                                target: targetValueComponents
-                             )
-            )
-
-            animation.configure(withSettings: settings)
-
-            animation.target = targetValueComponents
-            animation.valueChanged = { [weak self] components in
+            animate(.backgroundColor, from: RGBAComponents(color: initialValue),
+                    to: RGBAComponents(color: targetValue)) { [weak self] components in
                 self?.view.backgroundColor = components.uiColor
             }
-
-            start(animation: animation, type: animationType)
         }
     }
 
@@ -294,25 +217,13 @@ extension ViewAnimator {
             return runningScaleAnimator?.target ?? currentScale
         }
         set {
-            guard let settings = AnimationController.shared.currentAnimationParameters else {
-                Wave.animate(withSpring: .defaultNonAnimated, mode: .nonAnimated) {
-                    self.view.animator.scale = newValue
-                }
-                return
-            }
-
             let initialValue = CGPoint(x: view.transform.a, y: view.transform.d)
-            let current = runningScaleAnimator
             // A live spring may still need to be stopped or given new settings.
-            guard current != nil || initialValue != newValue else { return }
+            guard runningScaleAnimator != nil || initialValue != newValue else { return }
 
-            let targetValue = newValue
-            let animationType = AnimatableProperty.scale
-            let animation = current ?? SpringAnimator<CGPoint>(spring: settings.spring, value: initialValue, target: targetValue)
-            animation.configure(withSettings: settings)
-
-            animation.target = targetValue
-            animation.valueChanged = { [weak self] value in
+            // Negative components are clamped by the setter, so they still require a write.
+            let currentScale = initialValue.x >= 0 && initialValue.y >= 0 ? initialValue : nil
+            animate(.scale, from: initialValue, to: newValue, currentValue: currentScale) { [weak self] value in
                 guard let strongSelf = self else { return }
 
                 var transform = strongSelf.view.transform
@@ -320,10 +231,6 @@ extension ViewAnimator {
                 transform.d = max(value.y, 0.0) // [2, 2]
                 strongSelf.view.transform = transform
             }
-
-            // Negative components are clamped by the setter, so they still require a write.
-            let currentScale = initialValue.x >= 0 && initialValue.y >= 0 ? initialValue : nil
-            start(animation: animation, type: animationType, currentValue: currentScale)
         }
     }
 
@@ -333,27 +240,12 @@ extension ViewAnimator {
             return runningTranslationAnimator?.target ?? currentTranslation
         }
         set {
-            guard let settings = AnimationController.shared.currentAnimationParameters else {
-                Wave.animate(withSpring: .defaultNonAnimated, mode: .nonAnimated) {
-                    self.view.animator.translation = newValue
-                }
-                return
-            }
-
             guard translation != newValue || runningTranslationAnimator?.needsImmediateOverride == true else {
                 return
             }
 
             let initialValue = CGPoint(x: view.transform.tx, y: view.transform.ty)
-            let targetValue = newValue
-
-            let animationType = AnimatableProperty.translation
-
-            let animation = (runningTranslationAnimator ?? SpringAnimator<CGPoint>(spring: settings.spring, value: initialValue, target: targetValue))
-            animation.configure(withSettings: settings)
-
-            animation.target = targetValue
-            animation.valueChanged = { [weak self] value in
+            animate(.translation, from: initialValue, to: newValue) { [weak self] value in
                 guard let strongSelf = self else { return }
 
                 var transform = strongSelf.view.transform
@@ -361,8 +253,6 @@ extension ViewAnimator {
                 transform.ty = value.y
                 strongSelf.view.transform = transform
             }
-
-            start(animation: animation, type: animationType)
         }
     }
 
@@ -372,17 +262,34 @@ extension ViewAnimator {
 
     // MARK: - Internal
 
-    private func start<T>(animation: SpringAnimator<T>, type: AnimatableProperty, currentValue: T.ValueType? = nil) {
-        animation.completion = { [weak self] event in
-            if case .finished = event {
-                self?.view.animators.removeValue(forKey: type)
+    private func animate<T: SpringInterpolatable>(
+        _ type: AnimatableProperty,
+        from initialValue: T,
+        to target: T,
+        velocity: T.VelocityType? = nil,
+        currentValue: T? = nil,
+        update: @escaping (T) -> Void
+    ) where T.ValueType == T {
+        AnimationController.shared.withPropertySettings { settings in
+            let current = view.animators[type] as? SpringAnimator<T>
+            let animation = current ?? SpringAnimator<T>(spring: settings.spring, value: initialValue, target: target)
+            animation.configure(withSettings: settings)
+            if let velocity = velocity {
+                animation.velocity = velocity
             }
-        }
-        view.animators[type] = animation
-        if let currentValue = currentValue {
-            animation.startProperty(at: currentValue)
-        } else {
-            animation.start()
+            animation.target = target
+            animation.valueChanged = update
+            animation.completion = { [weak self] event in
+                if case .finished = event {
+                    self?.view.animators.removeValue(forKey: type)
+                }
+            }
+            view.animators[type] = animation
+            if let currentValue = currentValue {
+                animation.startProperty(at: currentValue)
+            } else {
+                animation.start()
+            }
         }
     }
 

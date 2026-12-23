@@ -34,27 +34,10 @@ extension LayerAnimator {
                 return
             }
 
-            guard let settings = AnimationController.shared.currentAnimationParameters else {
-                Wave.animate(withSpring: .defaultNonAnimated, mode: .nonAnimated) {
-                    self.layer.animator.cornerRadius = newValue
-                }
-                return
-            }
-
             let initialValue = layer.cornerRadius
-            let targetValue = newValue
-
-            let animationType = AnimatableProperty.cornerRadius
-
-            let animation = (runningCornerRadiusAnimator ?? SpringAnimator<CGFloat>(spring: settings.spring, value: initialValue, target: targetValue))
-            animation.configure(withSettings: settings)
-
-            animation.target = targetValue
-            animation.valueChanged = { [weak self] value in
+            animate(.cornerRadius, from: initialValue, to: newValue) { [weak self] value in
                 self?.layer.cornerRadius = value
             }
-
-            start(animation: animation, type: animationType)
         }
     }
 
@@ -67,27 +50,10 @@ extension LayerAnimator {
                 return
             }
 
-            guard let settings = AnimationController.shared.currentAnimationParameters else {
-                Wave.animate(withSpring: .defaultNonAnimated, mode: .nonAnimated) {
-                    self.layer.animator.opacity = newValue
-                }
-                return
-            }
-
             let initialValue = CGFloat(layer.opacity)
-            let targetValue = newValue
-
-            let animationType = AnimatableProperty.opacity
-
-            let animation = (runningOpacityAnimator ?? SpringAnimator<CGFloat>(spring: settings.spring, value: initialValue, target: targetValue))
-            animation.configure(withSettings: settings)
-
-            animation.target = targetValue
-            animation.valueChanged = { [weak self] value in
+            animate(.opacity, from: initialValue, to: newValue) { [weak self] value in
                 self?.layer.opacity = Float(clipUnit(value: value))
             }
-
-            start(animation: animation, type: animationType)
         }
     }
 
@@ -102,13 +68,6 @@ extension LayerAnimator {
 
         set {
             guard backgroundColor != newValue || runningBackgroundColorAnimator?.needsImmediateOverride == true else {
-                return
-            }
-
-            guard let settings = AnimationController.shared.currentAnimationParameters else {
-                Wave.animate(withSpring: .defaultNonAnimated, mode: .nonAnimated) {
-                    self.layer.animator.backgroundColor = newValue
-                }
                 return
             }
 
@@ -128,27 +87,10 @@ extension LayerAnimator {
                 targetValue = WaveColor(_cgColor: newValue)
             }
 
-            let animationType = AnimatableProperty.backgroundColor
-
-            let initialValueComponents = RGBAComponents(color: initialValue)
-            let targetValueComponents = RGBAComponents(color: targetValue)
-
-            let animation = (runningBackgroundColorAnimator ??
-                             SpringAnimator<RGBAComponents>(
-                                spring: settings.spring,
-                                value: initialValueComponents,
-                                target: targetValueComponents
-                             )
-            )
-
-            animation.configure(withSettings: settings)
-
-            animation.target = targetValueComponents
-            animation.valueChanged = { [weak self] components in
+            animate(.backgroundColor, from: RGBAComponents(color: initialValue),
+                    to: RGBAComponents(color: targetValue)) { [weak self] components in
                 self?.layer.backgroundColor = components.uiColor.cgColor
             }
-
-            start(animation: animation, type: animationType)
         }
     }
 
@@ -163,13 +105,6 @@ extension LayerAnimator {
 
         set {
             guard borderColor != newValue || runningBorderColorAnimator?.needsImmediateOverride == true else {
-                return
-            }
-
-            guard let settings = AnimationController.shared.currentAnimationParameters else {
-                Wave.animate(withSpring: .defaultNonAnimated, mode: .nonAnimated) {
-                    self.layer.animator.borderColor = newValue
-                }
                 return
             }
 
@@ -189,27 +124,10 @@ extension LayerAnimator {
                 targetValue = WaveColor(_cgColor: newValue)
             }
 
-            let animationType = AnimatableProperty.borderColor
-
-            let initialValueComponents = RGBAComponents(color: initialValue)
-            let targetValueComponents = RGBAComponents(color: targetValue)
-
-            let animation = (runningBorderColorAnimator ??
-                             SpringAnimator<RGBAComponents>(
-                                spring: settings.spring,
-                                value: initialValueComponents,
-                                target: targetValueComponents
-                             )
-            )
-
-            animation.configure(withSettings: settings)
-
-            animation.target = targetValueComponents
-            animation.valueChanged = { [weak self] components in
+            animate(.borderColor, from: RGBAComponents(color: initialValue),
+                    to: RGBAComponents(color: targetValue)) { [weak self] components in
                 self?.layer.borderColor = components.uiColor.cgColor
             }
-
-            start(animation: animation, type: animationType)
         }
     }
 
@@ -222,27 +140,10 @@ extension LayerAnimator {
                 return
             }
 
-            guard let settings = AnimationController.shared.currentAnimationParameters else {
-                Wave.animate(withSpring: .defaultNonAnimated, mode: .nonAnimated) {
-                    self.layer.animator.borderWidth = newValue
-                }
-                return
-            }
-
             let initialValue = layer.borderWidth
-            let targetValue = newValue
-
-            let animationType = AnimatableProperty.borderWidth
-
-            let animation = (runningBorderWidthAnimator ?? SpringAnimator<CGFloat>(spring: settings.spring, value: initialValue, target: targetValue))
-            animation.configure(withSettings: settings)
-
-            animation.target = targetValue
-            animation.valueChanged = { [weak self] value in
+            animate(.borderWidth, from: initialValue, to: newValue) { [weak self] value in
                 self?.layer.borderWidth = value
             }
-
-            start(animation: animation, type: animationType)
         }
     }
 
@@ -255,28 +156,11 @@ extension LayerAnimator {
                 return
             }
 
-            guard let settings = AnimationController.shared.currentAnimationParameters else {
-                Wave.animate(withSpring: .defaultNonAnimated, mode: .nonAnimated) {
-                    self.layer.animator.shadowOpacity = newValue
-                }
-                return
-            }
-
             let initialValue = CGFloat(layer.shadowOpacity)
-            let targetValue = newValue
-
-            let animationType = AnimatableProperty.shadowOpacity
-
-            let animation = (runningShadowOpacityAnimator ?? SpringAnimator<CGFloat>(spring: settings.spring, value: initialValue, target: targetValue))
-            animation.configure(withSettings: settings)
-
-            animation.target = targetValue
-            animation.valueChanged = { [weak self] value in
+            animate(.shadowOpacity, from: initialValue, to: newValue) { [weak self] value in
                 let clippedValue = Float(clipUnit(value: value))
                 self?.layer.shadowOpacity = clippedValue
             }
-
-            start(animation: animation, type: animationType)
         }
     }
 
@@ -291,13 +175,6 @@ extension LayerAnimator {
 
         set {
             guard shadowColor != newValue || runningShadowColorAnimator?.needsImmediateOverride == true else {
-                return
-            }
-
-            guard let settings = AnimationController.shared.currentAnimationParameters else {
-                Wave.animate(withSpring: .defaultNonAnimated, mode: .nonAnimated) {
-                    self.layer.animator.shadowColor = newValue
-                }
                 return
             }
 
@@ -317,27 +194,10 @@ extension LayerAnimator {
                 targetValue = WaveColor(_cgColor: newValue)
             }
 
-            let animationType = AnimatableProperty.shadowColor
-
-            let initialValueComponents = RGBAComponents(color: initialValue)
-            let targetValueComponents = RGBAComponents(color: targetValue)
-
-            let animation = (runningShadowColorAnimator ??
-                             SpringAnimator<RGBAComponents>(
-                                spring: settings.spring,
-                                value: initialValueComponents,
-                                target: targetValueComponents
-                             )
-            )
-
-            animation.configure(withSettings: settings)
-
-            animation.target = targetValueComponents
-            animation.valueChanged = { [weak self] components in
+            animate(.shadowColor, from: RGBAComponents(color: initialValue),
+                    to: RGBAComponents(color: targetValue)) { [weak self] components in
                 self?.layer.shadowColor = components.uiColor.cgColor
             }
-
-            start(animation: animation, type: animationType)
         }
     }
 
@@ -351,27 +211,10 @@ extension LayerAnimator {
                 return
             }
 
-            guard let settings = AnimationController.shared.currentAnimationParameters else {
-                Wave.animate(withSpring: .defaultNonAnimated, mode: .nonAnimated) {
-                    self.layer.animator.shadowOffset = newValue
-                }
-                return
-            }
-
             let initialValue = layer.shadowOffset
-            let targetValue = newValue
-
-            let animationType = AnimatableProperty.shadowOffset
-
-            let animation = (runningShadowOffsetAnimator ?? SpringAnimator<CGSize>(spring: settings.spring, value: initialValue, target: targetValue))
-            animation.configure(withSettings: settings)
-
-            animation.target = targetValue
-            animation.valueChanged = { [weak self] value in
+            animate(.shadowOffset, from: initialValue, to: newValue) { [weak self] value in
                 self?.layer.shadowOffset = value
             }
-
-            start(animation: animation, type: animationType)
         }
     }
 
@@ -384,27 +227,10 @@ extension LayerAnimator {
                 return
             }
 
-            guard let settings = AnimationController.shared.currentAnimationParameters else {
-                Wave.animate(withSpring: .defaultNonAnimated, mode: .nonAnimated) {
-                    self.layer.animator.shadowRadius = newValue
-                }
-                return
-            }
-
             let initialValue = CGFloat(layer.shadowRadius)
-            let targetValue = newValue
-
-            let animationType = AnimatableProperty.shadowRadius
-
-            let animation = (runningShadowRadiusAnimator ?? SpringAnimator<CGFloat>(spring: settings.spring, value: initialValue, target: targetValue))
-            animation.configure(withSettings: settings)
-
-            animation.target = targetValue
-            animation.valueChanged = { [weak self] value in
+            animate(.shadowRadius, from: initialValue, to: newValue) { [weak self] value in
                 self?.layer.shadowRadius = max(0, value)
             }
-
-            start(animation: animation, type: animationType)
         }
     }
 
@@ -414,14 +240,26 @@ extension LayerAnimator {
 
     // MARK: - Internal
 
-    private func start<T>(animation: SpringAnimator<T>, type: AnimatableProperty) {
-        animation.completion = { [weak self] event in
-            if case .finished = event {
-                self?.layer.animators.removeValue(forKey: type)
+    private func animate<T: SpringInterpolatable>(
+        _ type: AnimatableProperty,
+        from initialValue: T,
+        to target: T,
+        update: @escaping (T) -> Void
+    ) where T.ValueType == T {
+        AnimationController.shared.withPropertySettings { settings in
+            let current = layer.animators[type] as? SpringAnimator<T>
+            let animation = current ?? SpringAnimator<T>(spring: settings.spring, value: initialValue, target: target)
+            animation.configure(withSettings: settings)
+            animation.target = target
+            animation.valueChanged = update
+            animation.completion = { [weak self] event in
+                if case .finished = event {
+                    self?.layer.animators.removeValue(forKey: type)
+                }
             }
+            layer.animators[type] = animation
+            animation.start()
         }
-        layer.animators[type] = animation
-        animation.start()
     }
 
     private var runningCornerRadiusAnimator: SpringAnimator<CGFloat>? {
