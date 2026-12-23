@@ -109,7 +109,7 @@ final class DirectPropertyTests: XCTestCase {
         XCTAssertEqual(reads(explicit: false), reads(explicit: true))
     }
 
-    func testDirectLayerInterruptionFinishesBeforeCallbackCanWriteAgain() {
+    func testOnlyExplicitLayerInterruptionLetsTheCallbackWriteAgain() {
         let layer = CALayer()
         var observed: [CGFloat] = []
         Wave.animate(withSpring: .defaultAnimated) {
@@ -122,6 +122,13 @@ final class DirectPropertyTests: XCTestCase {
             layer.animator.cornerRadius = 30
         }
         layer.animator.cornerRadius = 20
+        XCTAssertTrue(observed.isEmpty)
+        XCTAssertEqual(layer.cornerRadius, 20)
+        XCTAssertEqual(layer.animator.cornerRadius, 10)
+        AnimationController.shared.updateAnimations(dt: 1.0 / 60)
+        XCTAssertLessThan(layer.cornerRadius, 10)
+        XCTAssertTrue(observed.isEmpty)
+        Wave.animate(withSpring: .defaultNonAnimated) { layer.animator.cornerRadius = 20 }
         XCTAssertEqual(observed, [20])
         XCTAssertEqual(layer.cornerRadius, 30)
         XCTAssertTrue(layer.animators.isEmpty)

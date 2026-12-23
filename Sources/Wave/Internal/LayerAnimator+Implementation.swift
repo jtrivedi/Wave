@@ -246,25 +246,26 @@ extension LayerAnimator {
         to target: T,
         update: @escaping (CALayer, T) -> Void
     ) where T.ValueType == T {
-        AnimationController.shared.withPropertySettings { settings in
-            let current = layer.animators[type] as? SpringAnimator<T>
-            if settings.mode == .nonAnimated, current == nil {
-                // Share the clamping and color conversion used for animated values.
-                AnimationController.shared.withoutImplicitAnimations { update(layer, target) }
-                return
-            }
-
-            let animation = current ?? SpringAnimator<T>(spring: settings.spring, value: initialValue, target: target)
-            animation.configure(withSettings: settings, target: target)
-            // Owner and setter are fixed for this property. Retargets only change motion settings.
-            if current == nil {
-                animation.bind(to: layer, update: update) { owner in
-                    owner.animators.removeValue(forKey: type)
-                }
-                layer.animators[type] = animation
-            }
-            animation.start()
+        let controller = AnimationController.shared
+        let current = layer.animators[type] as? SpringAnimator<T>
+        // A direct write changes only the displayed value. An explicit block
+        // can take ownership of a running spring, including an immediate stop.
+        guard let settings = controller.currentAnimationParameters,
+              settings.mode == .animated || current != nil else {
+            controller.applyChanges { update(layer, target) }
+            return
         }
+
+        let animation = current ?? SpringAnimator<T>(spring: settings.spring, value: initialValue, target: target)
+        animation.configure(withSettings: settings, target: target)
+        // Owner and setter are fixed for this property. Retargets only change motion settings.
+        if current == nil {
+            animation.bind(to: layer, update: update) { owner in
+                owner.animators.removeValue(forKey: type)
+            }
+            layer.animators[type] = animation
+        }
+        animation.start()
     }
 
     private var runningCornerRadiusAnimator: SpringAnimator<CGFloat>? {

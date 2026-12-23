@@ -38,6 +38,26 @@ final class ImplicitActionTests: XCTestCase {
         XCTAssertEqual(probe.calls, 2)
     }
 
+    func testOutOfBlockLayerWritePreservesMotionAndSuppressesActions() {
+        checkActions { layer in
+            var finishes = 0
+            Wave.animate(withSpring: .defaultInteractive) {
+                layer.animator.cornerRadius = 10
+            } completion: { finished, retargeted in
+                XCTAssertTrue(finished)
+                XCTAssertFalse(retargeted)
+                finishes += 1
+            }
+            layer.animator.cornerRadius = 20
+            XCTAssertEqual(layer.cornerRadius, 20)
+            XCTAssertEqual(layer.animator.cornerRadius, 10)
+            XCTAssertEqual(finishes, 0)
+            for _ in 0..<30 { AnimationController.shared.updateAnimations(dt: 1.0 / 60) }
+            XCTAssertEqual(finishes, 1)
+            XCTAssertEqual(layer.cornerRadius, 10)
+        }
+    }
+
     func testRepeatedBlocksRespectTheCallersTransaction() {
         for disabled in [false, true] {
             CATransaction.begin()

@@ -42,7 +42,9 @@ final class AnimationGroupTests: XCTestCase {
             }
         }
 
-        view.animator.center = CGPoint(x: 20, y: 0)
+        Wave.animate(withSpring: .defaultNonAnimated) {
+            view.animator.center = CGPoint(x: 20, y: 0)
+        }
         XCTAssertEqual(retargets, 1)
         XCTAssertEqual(view.center.x, 30)
         XCTAssertTrue(view.animators.isEmpty)
@@ -244,7 +246,7 @@ final class AnimationGroupTests: XCTestCase {
         XCTAssertEqual(events, ["empty", "animated"])
     }
 
-    func testImplicitFrameAndBoundsInterruptionsSeeCompleteGeometry() {
+    func testExplicitFrameAndBoundsInterruptionsSeeCompleteGeometry() {
         for isFrame in [true, false] {
             let view = UIView(frame: CGRect(x: 0, y: 0, width: 10, height: 10))
             let animated = CGRect(x: 20, y: 40, width: 60, height: 80)
@@ -267,6 +269,13 @@ final class AnimationGroupTests: XCTestCase {
             }
 
             write(replacement)
+            XCTAssertEqual(isFrame ? view.frame : view.bounds, replacement)
+            XCTAssertTrue(observations.isEmpty)
+            AnimationController.shared.updateAnimations(dt: 1.0 / 60)
+            XCTAssertNotEqual(isFrame ? view.frame : view.bounds, replacement)
+            XCTAssertTrue(observations.isEmpty)
+
+            Wave.animate(withSpring: .defaultNonAnimated) { write(replacement) }
             XCTAssertEqual(observations, [replacement])
             XCTAssertEqual(isFrame ? view.frame : view.bounds, fromCallback)
             XCTAssertTrue(view.animators.isEmpty)

@@ -37,7 +37,9 @@ public class Wave {
      ```
      
      - parameter spring: The spring used to move each property toward its target.
-     - parameter mode: Use `.nonAnimated` to apply the changes immediately.
+     - parameter mode: Use `.nonAnimated` to apply the changes immediately and stop
+       any spring on the properties you write. Outside a block, an immediate write
+       leaves a running spring and its completion intact.
      - parameter gestureVelocity: Optional release velocity in points per second for the view's center.
        Setting `origin` or the position of `frame` also updates `center`. Supplying a velocity
        to a moving center starts a fresh settling interval even when its target is unchanged.

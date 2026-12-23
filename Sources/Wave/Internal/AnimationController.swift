@@ -60,27 +60,17 @@ internal class AnimationController {
         animationSettingsStack.currentSettings
     }
 
-    func withPropertySettings(_ changes: (AnimationParameters) -> Void) {
-        if let settings = currentAnimationParameters {
-            changes(settings)
-            return
-        }
-
-        // Direct writes are immediate. Delay interruption handlers until the entire
-        // property has been applied, including both parts of a frame or bounds.
+    // Batch changes in the caller's transaction even in a loop of top-level writes.
+    // Each property or block still gets its own isolated action policy.
+    func applyChanges(_ changes: () -> Void) {
         precondition(Thread.isMainThread)
-        let settings = AnimationParameters(group: nil, spring: .defaultNonAnimated,
-                                           mode: .nonAnimated, gestureVelocity: nil)
-        runAnimationBlock(settings: settings) { changes(settings) }
+        CATransaction.setDisableActions(CATransaction.disableActions())
+        withoutImplicitAnimations(changes)
     }
 
     func runAnimationBlock(settings: AnimationParameters, animations: () -> Void) {
-        // Preserve the current action policy while ensuring there is a parent
-        // transaction. Otherwise a loop of top-level blocks can commit the layer
-        // tree once per block. Each block still gets its own isolated scope.
-        CATransaction.setDisableActions(CATransaction.disableActions())
         animationSettingsStack.push(settings: settings)
-        withoutImplicitAnimations(animations)
+        applyChanges(animations)
         settings.group?.close()
         animationSettingsStack.pop()
 

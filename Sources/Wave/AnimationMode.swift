@@ -14,9 +14,9 @@
  }
  ```
 
- To stop a moving property at its destination, use `.nonAnimated` or set
- `circle.animator.center` outside a block. Writing directly to `circle.center`
- leaves the spring running and it can overwrite the value on the next frame.
+ A write to `circle.animator.center` outside a block takes effect immediately.
+ A running spring keeps its destination and resumes on the next frame.
+ Use `.nonAnimated` to stop the spring and keep the assigned position.
 
  ```swift
  Wave.animate(withSpring: spring, mode: .nonAnimated) {

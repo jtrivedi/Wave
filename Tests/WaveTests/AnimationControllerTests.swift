@@ -408,7 +408,7 @@ final class AnimationControllerTests: XCTestCase {
         link.tick(dt)
         for view in views {
             XCTAssertEqual(view.actionsDisabled, [true])
-            view.animator.center = .zero
+            Wave.animate(withSpring: .defaultNonAnimated) { view.animator.center = .zero }
         }
     }
 
@@ -460,6 +460,15 @@ final class AnimationControllerTests: XCTestCase {
         link.tick(dt)
         let radius = view.layer.cornerRadius
         view.animator.center = target
+        view.layer.animator.cornerRadius = 5
+        XCTAssertEqual(controller.scheduledAnimationCount, 2)
+        XCTAssertEqual(link.starts, 1)
+        XCTAssertEqual(link.stops, 0)
+
+        link.tick(dt)
+        XCTAssertNotEqual(view.center, target)
+        XCTAssertNotEqual(view.layer.cornerRadius, 5)
+        Wave.animate(withSpring: .defaultNonAnimated) { view.animator.center = target }
         XCTAssertEqual(controller.scheduledAnimationCount, 1)
         XCTAssertEqual(link.starts, 1)
         XCTAssertEqual(link.stops, 0)
@@ -467,7 +476,7 @@ final class AnimationControllerTests: XCTestCase {
         link.tick(dt)
         XCTAssertGreaterThan(view.layer.cornerRadius, radius)
         XCTAssertEqual(view.center, target)
-        view.layer.animator.cornerRadius = 20
+        Wave.animate(withSpring: .defaultNonAnimated) { view.layer.animator.cornerRadius = 20 }
         XCTAssertEqual(controller.scheduledAnimationCount, 0)
         XCTAssertEqual(link.starts, 1)
         XCTAssertEqual(link.stops, 1)

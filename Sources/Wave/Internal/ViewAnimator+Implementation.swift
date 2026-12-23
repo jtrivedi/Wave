@@ -33,10 +33,8 @@ extension ViewAnimator {
             CGRect(origin: view.animator.boundsOrigin, size: view.animator.boundsSize)
         }
         set {
-            AnimationController.shared.withPropertySettings { _ in
-                self.boundsSize = newValue.size
-                self.boundsOrigin = newValue.origin
-            }
+            boundsSize = newValue.size
+            boundsOrigin = newValue.origin
         }
     }
 
@@ -45,10 +43,8 @@ extension ViewAnimator {
             CGRect(aroundPoint: view.animator.center, size: view.animator.boundsSize)
         }
         set {
-            AnimationController.shared.withPropertySettings { _ in
-                self.boundsSize = newValue.size
-                self.center = newValue.center
-            }
+            boundsSize = newValue.size
+            center = newValue.center
         }
     }
 
@@ -57,8 +53,10 @@ extension ViewAnimator {
             view.animator.frame.origin
         }
         set {
-            // `frame.center`
-            self.center = CGPoint(x: newValue.x + bounds.width / 2.0, y: newValue.y + bounds.height / 2.0)
+            // Only an animated destination should depend on a pending resize.
+            let animated = AnimationController.shared.currentAnimationParameters?.mode == .animated
+            let size = animated ? boundsSize : view.bounds.size
+            center = CGPoint(x: newValue.x + size.width / 2, y: newValue.y + size.height / 2)
         }
     }
 
@@ -269,28 +267,29 @@ extension ViewAnimator {
         currentValue: T? = nil,
         update: @escaping (UIView, T) -> Void
     ) where T.ValueType == T {
-        AnimationController.shared.withPropertySettings { settings in
-            let current = view.animators[type] as? SpringAnimator<T>
-            if settings.mode == .nonAnimated, current == nil {
-                // Use the same value conversion as a spring. The block owns completion.
-                AnimationController.shared.withoutImplicitAnimations { update(view, target) }
-                return
-            }
+        let controller = AnimationController.shared
+        let current = view.animators[type] as? SpringAnimator<T>
+        // A direct write changes only the displayed value. An explicit block
+        // can take ownership of a running spring, including an immediate stop.
+        guard let settings = controller.currentAnimationParameters,
+              settings.mode == .animated || current != nil else {
+            controller.applyChanges { update(view, target) }
+            return
+        }
 
-            let animation = current ?? SpringAnimator<T>(spring: settings.spring, value: initialValue, target: target)
-            animation.configure(withSettings: settings, target: target, velocity: velocity)
-            // Owner and setter are fixed for this property. Retargets only change motion settings.
-            if current == nil {
-                animation.bind(to: view, update: update) { owner in
-                    owner.animators.removeValue(forKey: type)
-                }
-                view.animators[type] = animation
+        let animation = current ?? SpringAnimator<T>(spring: settings.spring, value: initialValue, target: target)
+        animation.configure(withSettings: settings, target: target, velocity: velocity)
+        // Owner and setter are fixed for this property. Retargets only change motion settings.
+        if current == nil {
+            animation.bind(to: view, update: update) { owner in
+                owner.animators.removeValue(forKey: type)
             }
-            if let currentValue = currentValue {
-                animation.startProperty(at: currentValue)
-            } else {
-                animation.start()
-            }
+            view.animators[type] = animation
+        }
+        if let currentValue = currentValue {
+            animation.startProperty(at: currentValue)
+        } else {
+            animation.start()
         }
     }
 

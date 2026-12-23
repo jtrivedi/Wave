@@ -57,8 +57,10 @@ final class PropertyStartTests: XCTestCase {
         XCTAssertEqual(view.centers.count, 2)
         XCTAssertEqual(view.scales.count, 2)
 
-        view.animator.center = CGPoint(x: 40, y: 5)
-        view.animator.scale = CGPoint(x: 3, y: 3)
+        Wave.animate(withSpring: .defaultNonAnimated) {
+            view.animator.center = CGPoint(x: 40, y: 5)
+            view.animator.scale = CGPoint(x: 3, y: 3)
+        }
         XCTAssertEqual(view.centers.last, CGPoint(x: 40, y: 5))
         XCTAssertEqual(view.scales.last, 3)
         XCTAssertTrue(view.disabled.allSatisfy { $0 })
@@ -149,8 +151,10 @@ final class PropertyStartTests: XCTestCase {
         XCTAssertEqual(view.center, visibleCenter)
         XCTAssertEqual(view.transform, visibleTransform)
         XCTAssertEqual(Array(view.disabled.suffix(2)), [true, true])
-        view.animator.center = .zero
-        view.animator.scale = CGPoint(x: 1, y: 1)
+        Wave.animate(withSpring: .defaultNonAnimated) {
+            view.animator.center = .zero
+            view.animator.scale = CGPoint(x: 1, y: 1)
+        }
     }
 
     func testInitialNegativeScaleStillGetsClamped() {
@@ -161,7 +165,7 @@ final class PropertyStartTests: XCTestCase {
         }
         XCTAssertEqual(view.transform.a, 0)
         XCTAssertEqual(view.transform.d, 1)
-        view.animator.scale = CGPoint(x: 1, y: 1)
+        Wave.animate(withSpring: .defaultNonAnimated) { view.animator.scale = CGPoint(x: 1, y: 1) }
     }
 
     func testChangingOnlyTheSpringStartsAFreshSettlingWindow() throws {

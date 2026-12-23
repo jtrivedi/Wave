@@ -221,7 +221,7 @@ public class SpringAnimator<T: SpringInterpolatable>: AnimatorProviding {
     }
 
     // Property getters expose the destination. An equal destination still needs
-    // a write when stopping the spring or changing how it moves.
+    // a write for a temporary value, an explicit stop or new motion settings.
     var needsCurrentTargetUpdate: Bool {
         guard state == .running else { return false }
         guard let settings = AnimationController.shared.currentAnimationParameters,

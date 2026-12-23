@@ -76,17 +76,19 @@ Pass `gestureVelocity` in points per second to give the center a release velocit
 
 ##### Immediate writes
 
-A direct assignment through `animator` outside a block is immediate. You can also use `.nonAnimated` to apply several changes together. Both interrupt a moving property even when you request its existing destination. Neither needs to start a display link.
+Outside a block, `pipView.animator.center = point` takes effect immediately, just like `pipView.center = point`. If a spring is already moving the view, it continues along its original path on the next frame. During that interval, `pipView.center` is the temporary position and `pipView.animator.center` still reports the spring’s destination.
+
+To stop the spring and keep the new position, write through `animator` inside a `.nonAnimated` block. This also works when the new position equals the spring’s destination. Neither kind of immediate write starts a display link.
 
 ```swift
-pipView.animator.center = pipViewDestination
 Wave.animate(withSpring: .defaultAnimated, mode: .nonAnimated) {
+    pipView.animator.center = pipViewDestination
     pipView.animator.scale = CGPoint(x: 1, y: 1)
     pipView.layer.animator.cornerRadius = 12
 }
 ```
 
-A plain assignment to `pipView.center` bypasses Wave. An existing spring can overwrite that value on the next frame. Wave disables implicit Core Animation actions while running animation blocks, property updates and callbacks, then restores the surrounding transaction.
+Wave disables implicit Core Animation actions while running animation blocks, property updates and callbacks, then restores the surrounding transaction.
 
 ##### Supported Animatable Properties
 
@@ -138,7 +140,7 @@ Wave.animate(withSpring: WaveSpring.defaultAnimated) {
 | `finished` | `retargeted` | Result |
 |---|---|---|
 | `true` | `false` | All requested work finished. |
-| `false` | `true` | A later write interrupted at least one participating property. Other properties can continue. |
+| `false` | `true` | Another Wave block interrupted at least one participating property. Other properties can continue. |
 | `false` | `false` | A participating view or layer was released before completion. |
 
 A standalone `SpringAnimator` reports `.retargeted(from:to:)` and `.finished(at:)` events. Its finish callback sees `.ended` and zero velocity. You can set a new target and velocity and call `start()` inside the callback.

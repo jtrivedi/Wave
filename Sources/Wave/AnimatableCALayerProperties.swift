@@ -12,7 +12,8 @@ public extension CALayer {
 
     /**
      Set properties through `animator` inside a `Wave.animate` block to animate the `CALayer`.
-     Direct writes through `animator` outside the block take effect immediately.
+     Outside a block, a write takes effect immediately. A running spring keeps its
+     destination and resumes on the next frame. Use `.nonAnimated` to stop it.
 
      ```
      Wave.animate(withSpring: spring) {

@@ -17,39 +17,96 @@ final class ImmediateOverrideTests: XCTestCase {
         read: @escaping (UIView) -> Value,
         file: StaticString = #filePath, line: UInt = #line
     ) {
-        for explicit in [true, false] {
-            let view = UIView(frame: CGRect(x: 0, y: 0, width: 20, height: 20))
-            var events: [String] = []
-            Wave.animate(withSpring: .defaultAnimated) {
-                set(view, target)
-            } completion: { finished, retargeted in
-                XCTAssertFalse(finished, file: file, line: line)
-                XCTAssertTrue(retargeted, file: file, line: line)
-                events.append("interrupted")
-            }
-            AnimationController.shared.updateAnimations(dt: dt)
-            XCTAssertNotEqual(read(view), target, file: file, line: line)
-
-            if explicit {
-                Wave.animate(withSpring: .defaultAnimated, mode: .nonAnimated) {
-                    set(view, target)
-                } completion: { finished, retargeted in
-                    XCTAssertTrue(finished, file: file, line: line)
-                    XCTAssertFalse(retargeted, file: file, line: line)
-                    XCTAssertEqual(read(view), target, file: file, line: line)
-                    events.append("snapped")
-                }
-            } else {
-                set(view, target)
-            }
-
-            XCTAssertEqual(events, explicit ? ["interrupted", "snapped"] : ["interrupted"], file: file, line: line)
-            XCTAssertEqual(read(view), target, file: file, line: line)
-            XCTAssertTrue(view.animators.isEmpty, file: file, line: line)
-            XCTAssertTrue(view.layer.animators.isEmpty, file: file, line: line)
-            AnimationController.shared.updateAnimations(dt: dt)
-            XCTAssertEqual(read(view), target, file: file, line: line)
+        let view = UIView(frame: CGRect(x: 0, y: 0, width: 20, height: 20))
+        var events: [String] = []
+        Wave.animate(withSpring: .defaultAnimated) {
+            set(view, target)
+        } completion: { finished, retargeted in
+            XCTAssertFalse(finished, file: file, line: line)
+            XCTAssertTrue(retargeted, file: file, line: line)
+            events.append("interrupted")
         }
+        AnimationController.shared.updateAnimations(dt: dt)
+        XCTAssertNotEqual(read(view), target, file: file, line: line)
+
+        set(view, target)
+        XCTAssertEqual(read(view), target, file: file, line: line)
+        XCTAssertTrue(events.isEmpty, file: file, line: line)
+        AnimationController.shared.updateAnimations(dt: dt)
+        XCTAssertNotEqual(read(view), target, file: file, line: line)
+        XCTAssertTrue(events.isEmpty, file: file, line: line)
+
+        Wave.animate(withSpring: .defaultAnimated, mode: .nonAnimated) {
+            set(view, target)
+        } completion: { finished, retargeted in
+            XCTAssertTrue(finished, file: file, line: line)
+            XCTAssertFalse(retargeted, file: file, line: line)
+            XCTAssertEqual(read(view), target, file: file, line: line)
+            events.append("snapped")
+        }
+        XCTAssertEqual(events, ["interrupted", "snapped"], file: file, line: line)
+        XCTAssertEqual(read(view), target, file: file, line: line)
+        XCTAssertTrue(view.animators.isEmpty, file: file, line: line)
+        XCTAssertTrue(view.layer.animators.isEmpty, file: file, line: line)
+        AnimationController.shared.updateAnimations(dt: dt)
+        XCTAssertEqual(read(view), target, file: file, line: line)
+    }
+
+    func testDirectCenterWriteMatchesAPlainWriteUntilTheOriginalSpringFinishes() throws {
+        let target = CGPoint(x: 100, y: 50)
+        for temporary in [target, CGPoint(x: 200, y: -40)] {
+            let view = UIView()
+            let control = UIView()
+            var completions = 0
+            Wave.animate(withSpring: .defaultAnimated) {
+                view.animator.center = target
+            } completion: { finished, retargeted in
+                XCTAssertTrue(finished)
+                XCTAssertFalse(retargeted)
+                completions += 1
+            }
+            Wave.animate(withSpring: .defaultAnimated) { control.animator.center = target }
+            let animator = try XCTUnwrap(view.animators[.frameCenter] as? SpringAnimator<CGPoint>)
+            AnimationController.shared.updateAnimations(dt: dt)
+            let previous = (animator.value, animator.velocity, animator.runningTime, animator.runID)
+
+            view.animator.center = temporary
+            control.center = temporary
+
+            XCTAssertEqual(view.center, temporary)
+            XCTAssertEqual(view.animator.center, target)
+            XCTAssertEqual(animator.value, previous.0)
+            XCTAssertEqual(animator.velocity, previous.1)
+            XCTAssertEqual(animator.runningTime, previous.2)
+            XCTAssertEqual(animator.runID, previous.3)
+            XCTAssertEqual(completions, 0)
+            for _ in 0..<120 {
+                AnimationController.shared.updateAnimations(dt: dt)
+                XCTAssertEqual(view.center, control.center)
+                if control.animators.isEmpty { break }
+            }
+            XCTAssertEqual(view.center, target)
+            XCTAssertTrue(view.animators.isEmpty)
+            XCTAssertEqual(completions, 1)
+        }
+    }
+
+    func testDirectOriginUsesTheVisibleSizeDuringAResize() {
+        let view = UIView(frame: CGRect(x: 0, y: 0, width: 20, height: 20))
+        let target = CGRect(x: 80, y: 40, width: 200, height: 100)
+        Wave.animate(withSpring: .defaultAnimated) { view.animator.frame = target }
+        AnimationController.shared.updateAnimations(dt: dt)
+        let size = view.bounds.size
+        let temporary = CGPoint(x: 60, y: 70)
+        view.animator.origin = temporary
+        XCTAssertEqual(view.frame.minX, temporary.x, accuracy: 0.001)
+        XCTAssertEqual(view.frame.minY, temporary.y, accuracy: 0.001)
+        XCTAssertEqual(view.bounds.size, size)
+        XCTAssertEqual(view.animator.frame, target)
+        AnimationController.shared.updateAnimations(dt: dt)
+        XCTAssertNotEqual(view.frame.origin, temporary)
+        Wave.animate(withSpring: .defaultNonAnimated) { view.animator.frame = target }
+        XCTAssertTrue(view.animators.isEmpty)
     }
 
     func testPositionAndBoundsCanSnapToTheirCurrentTargets() {
@@ -71,8 +128,12 @@ final class ImmediateOverrideTests: XCTestCase {
         spring.updateAnimation(dt: 0)
 
         view.animator.center = target
+        XCTAssertEqual(spring.velocity.x, 15)
         AnimationController.shared.updateAnimations(dt: dt)
+        XCTAssertGreaterThan(view.center.x, target.x)
 
+        Wave.animate(withSpring: .defaultNonAnimated) { view.animator.center = target }
+        AnimationController.shared.updateAnimations(dt: dt)
         XCTAssertEqual(view.center, target)
         XCTAssertEqual(spring.velocity, .zero)
         XCTAssertTrue(view.animators.isEmpty)
@@ -87,7 +148,7 @@ final class ImmediateOverrideTests: XCTestCase {
 
         XCTAssertEqual(view.animators[.boundsOrigin]?.state, .running)
         XCTAssertEqual(view.bounds.origin, .zero)
-        view.animator.bounds.origin = .zero
+        Wave.animate(withSpring: .defaultNonAnimated) { view.animator.bounds.origin = .zero }
     }
 
     func testRepeatedAnimatedTargetKeepsTheOriginalSpringRunning() throws {
@@ -107,7 +168,7 @@ final class ImmediateOverrideTests: XCTestCase {
         XCTAssertEqual(spring.velocity, velocity)
         XCTAssertEqual(spring.runningTime, runningTime)
         XCTAssertEqual(completions, 0)
-        view.animator.center = .zero
+        Wave.animate(withSpring: .defaultNonAnimated) { view.animator.center = .zero }
     }
 
     func testTranslationAndViewColorCanSnapToTheirCurrentTargets() {
@@ -170,7 +231,7 @@ final class ImmediateOverrideTests: XCTestCase {
 
         XCTAssertEqual(animator.spring, .defaultInteractive)
         XCTAssertEqual(animator.velocity, velocity)
-        view.animator.scale = target
+        Wave.animate(withSpring: .defaultNonAnimated) { view.animator.scale = target }
     }
 
     func testUnderdampedMotionContinuesWithoutAnImmediateWrite() throws {
