@@ -26,16 +26,17 @@ internal class AnimationController {
     }
 
     func updateAnimations(dt: TimeInterval, frameTarget: TimeInterval? = nil) {
-        // A callback can stop, restart or add animators. New ones already get a zero-time update.
-        let scheduled = animations.values
+        // A peer can restart or retarget an animator before its turn. Only the runs
+        // present at the start of this frame may consume its elapsed time.
+        let scheduled = animations.values.map { ($0, $0.runID) }
         withoutImplicitAnimations {
-            for animation in scheduled where animation.state == .running {
+            for (animation, runID) in scheduled where animation.state == .running && animation.runID == runID {
                 animation.updateAnimation(dt: dt, frameTarget: frameTarget)
             }
         }
 
         // A later callback can restart an earlier animator or stop one that already ticked.
-        for animation in scheduled where animation.state != .running {
+        for (animation, _) in scheduled where animation.state != .running {
             unschedule(animation)
         }
         updateDisplayLink()

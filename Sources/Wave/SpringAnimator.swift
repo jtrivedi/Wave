@@ -118,7 +118,7 @@ public class SpringAnimator<T: SpringInterpolatable>: AnimatorProviding {
     // Settlement and motion use the same elapsed time, even if the display skips a refresh.
     var runningTime: TimeInterval?
     private var previousFrameTarget: TimeInterval?
-    private var runID: UInt64 = 0
+    private(set) var runID: UInt64 = 0
 
     private func beginRun() {
         runID &+= 1

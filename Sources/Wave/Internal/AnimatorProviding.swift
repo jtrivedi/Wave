@@ -7,8 +7,9 @@
 
 import Foundation
 
-internal protocol AnimatorProviding {
+internal protocol AnimatorProviding: AnyObject {
     var id: UUID { get }
+    var runID: UInt64 { get }
 
     var state: AnimatorState { get }
 

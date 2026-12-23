@@ -185,6 +185,55 @@ final class AnimationControllerTests: XCTestCase {
         XCTAssertEqual(link.stops, 1)
     }
 
+    func testPeerRestartDuringFrameWaitsUntilNextTick() {
+        checkPeerChange(restart: true)
+    }
+
+    func testPeerRetargetDuringFrameWaitsUntilNextTick() {
+        checkPeerChange(restart: false)
+    }
+
+    private func checkPeerChange(restart: Bool) {
+        let first = SpringAnimator<CGFloat>(spring: .defaultAnimated, value: 0, target: 1)
+        let second = SpringAnimator<CGFloat>(spring: .defaultAnimated, value: 0, target: 1)
+        first.start()
+        second.start()
+        // Dictionary order is immaterial. The first callback changes the other run.
+        var changed: SpringAnimator<CGFloat>?
+        var publishes = 0
+        func change(_ peer: SpringAnimator<CGFloat>) {
+            publishes += 1
+            guard changed == nil else { return }
+            changed = peer
+            if restart { peer.stop() }
+            peer.target = 2
+            peer.velocity = 3
+            if restart { peer.start() }
+        }
+        first.valueChanged = { [unowned second] _ in change(second) }
+        second.valueChanged = { [unowned first] _ in change(first) }
+        defer {
+            first.valueChanged = nil
+            second.valueChanged = nil
+            first.stop()
+            second.stop()
+        }
+
+        link.tick(dt)
+        XCTAssertEqual(publishes, restart ? 2 : 1) // start() publishes synchronously.
+        XCTAssertEqual(changed?.value, 0)
+        XCTAssertEqual(changed?.velocity, 3)
+        XCTAssertEqual(changed?.runningTime, 0)
+
+        link.tick(dt)
+        XCTAssertEqual(publishes, restart ? 4 : 3)
+        XCTAssertEqual(changed?.runningTime, dt)
+        XCTAssertGreaterThan(changed?.value ?? 0, 0)
+        XCTAssertEqual(controller.scheduledAnimationCount, 2)
+        XCTAssertEqual(link.starts, 1)
+        XCTAssertEqual(link.stops, 0)
+    }
+
     #if os(iOS)
     func testExplicitAndImplicitWritesNeverStartTheLink() {
         let view = UIView()
