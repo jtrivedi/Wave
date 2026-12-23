@@ -21,29 +21,29 @@ internal class AnimationController {
 
     static let shared = AnimationController()
 
-    private lazy var displayLinkProvider = DisplayLinkProvider { [weak self] dt in
+    lazy var displayLinkProvider: DisplayLinkProviding = DisplayLinkProvider { [weak self] dt in
         self?.updateAnimations(dt: dt)
     }
 
     func updateAnimations(dt: TimeInterval) {
+        // A callback can stop, restart or add animators. New ones already get a zero-time update.
+        let scheduled = animations.values
         withoutImplicitAnimations {
-            for animation in animations.values {
-                if animation.state == .ended {
-                    // The previous run already stopped. The caller may have set a new velocity.
-                    animation.reset(preservingVelocity: true)
-                    animations.removeValue(forKey: animation.id)
-                } else {
-                    animation.updateAnimation(dt: dt)
-                }
+            for animation in scheduled where animation.state == .running {
+                animation.updateAnimation(dt: dt)
             }
         }
 
-        if animations.isEmpty {
-            displayLinkProvider.stop()
+        // A later callback can restart an earlier animator or stop one that already ticked.
+        for animation in scheduled where animation.state != .running {
+            unschedule(animation)
         }
+        updateDisplayLink()
     }
 
     private var animations: [UUID: AnimatorProviding] = [:]
+
+    var scheduledAnimationCount: Int { animations.count }
 
     private var animationSettingsStack = SettingsStack()
 
@@ -72,14 +72,32 @@ internal class AnimationController {
     }
 
     func runPropertyAnimation(_ animation: AnimatorProviding) {
-        if animations.isEmpty {
-            displayLinkProvider.start()
-        }
-
-        animations[animation.id] = animation
-
         withoutImplicitAnimations {
             animation.updateAnimation(dt: .zero)
+        }
+
+        // Decide after callbacks. Even an immediate finish can start another run.
+        if animation.state == .running {
+            animations[animation.id] = animation
+        } else {
+            unschedule(animation)
+        }
+        updateDisplayLink()
+    }
+
+    private func unschedule(_ animation: AnimatorProviding) {
+        animations.removeValue(forKey: animation.id)
+        if animation.state == .ended {
+            // The caller may have assigned the next run's velocity in the completion.
+            animation.reset(preservingVelocity: true)
+        }
+    }
+
+    private func updateDisplayLink() {
+        if animations.isEmpty {
+            if displayLinkProvider.isRunning { displayLinkProvider.stop() }
+        } else if !displayLinkProvider.isRunning {
+            displayLinkProvider.start()
         }
     }
 

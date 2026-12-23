@@ -10,6 +10,8 @@ import Foundation
 typealias DisplayLinkCallback = ((_ dt: TimeInterval) -> Void)
 
 protocol DisplayLinkProviding {
+    var isRunning: Bool { get }
+
     func start()
     func stop()
 
@@ -23,6 +25,7 @@ class CADisplayLinkProvider: DisplayLinkProviding {
 
     let frameCallback: DisplayLinkCallback
     var displayLinkProvider: CADisplayLink?
+    var isRunning: Bool { displayLinkProvider != nil }
 
     required init(frameCallback: @escaping DisplayLinkCallback) {
         self.frameCallback = frameCallback
@@ -64,6 +67,10 @@ class CVDisplayLinkProvider: DisplayLinkProviding {
 
     let frameCallback: DisplayLinkCallback
     var displayLinkProvider: CVDisplayLink?
+    var isRunning: Bool {
+        guard let displayLinkProvider = displayLinkProvider else { return false }
+        return CVDisplayLinkIsRunning(displayLinkProvider)
+    }
 
     required init(frameCallback: @escaping DisplayLinkCallback) {
         self.frameCallback = frameCallback
