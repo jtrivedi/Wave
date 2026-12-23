@@ -190,6 +190,12 @@ public class SpringAnimator<T: SpringInterpolatable>: AnimatorProviding {
         spring.settlingDuration
     }
 
+    // A property getter exposes the target, even when the value is still moving toward it.
+    // Writes outside an animation block are immediate too.
+    var needsImmediateOverride: Bool {
+        state == .running && AnimationController.shared.currentAnimationParameters?.mode != .animated
+    }
+
     func configure(withSettings settings: AnimationController.AnimationParameters) {
         if group !== settings.group {
             group?.retarget()

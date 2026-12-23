@@ -33,10 +33,6 @@ extension ViewAnimator {
             CGRect(origin: view.animator.boundsOrigin, size: view.animator.boundsSize)
         }
         set {
-            guard bounds != newValue else {
-                return
-            }
-
             // `bounds.size`
             self.boundsSize = newValue.size
 
@@ -50,10 +46,6 @@ extension ViewAnimator {
             CGRect(aroundPoint: view.animator.center, size: view.animator.boundsSize)
         }
         set {
-            guard frame != newValue else {
-                return
-            }
-
             // `bounds.size`
             self.boundsSize = newValue.size
 
@@ -67,10 +59,6 @@ extension ViewAnimator {
             view.animator.frame.origin
         }
         set {
-            guard origin != newValue else {
-                return
-            }
-
             // `frame.center`
             self.center = CGPoint(x: newValue.x + bounds.width / 2.0, y: newValue.y + bounds.height / 2.0)
         }
@@ -81,7 +69,7 @@ extension ViewAnimator {
             runningCenterAnimator?.target ?? view.center
         }
         set {
-            guard center != newValue else {
+            guard center != newValue || runningCenterAnimator?.needsImmediateOverride == true else {
                 return
             }
 
@@ -118,13 +106,13 @@ extension ViewAnimator {
             runningBoundsOriginAnimator?.target ?? view.bounds.origin
         }
         set {
-            guard boundsOrigin != newValue else {
+            guard boundsOrigin != newValue || runningBoundsOriginAnimator?.needsImmediateOverride == true else {
                 return
             }
 
             guard let settings = AnimationController.shared.currentAnimationParameters else {
                 Wave.animate(withSpring: .defaultNonAnimated, mode: .nonAnimated) {
-                    self.view.animator.bounds.origin = newValue
+                    self.boundsOrigin = newValue
                 }
                 return
             }
@@ -151,13 +139,13 @@ extension ViewAnimator {
             runningBoundsSizeAnimator?.target ?? view.bounds.size
         }
         set {
-            guard boundsSize != newValue else {
+            guard boundsSize != newValue || runningBoundsSizeAnimator?.needsImmediateOverride == true else {
                 return
             }
 
             guard let settings = AnimationController.shared.currentAnimationParameters else {
                 Wave.animate(withSpring: .defaultNonAnimated, mode: .nonAnimated) {
-                    self.view.animator.bounds.size = newValue
+                    self.boundsSize = newValue
                 }
                 return
             }
