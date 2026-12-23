@@ -24,7 +24,7 @@ import UIKit
 class CADisplayLinkProvider: DisplayLinkProviding {
 
     let frameCallback: DisplayLinkCallback
-    var displayLinkProvider: CADisplayLink?
+    private(set) var displayLinkProvider: CADisplayLink?
     var isRunning: Bool { displayLinkProvider != nil }
 
     required init(frameCallback: @escaping DisplayLinkCallback) {
@@ -32,7 +32,9 @@ class CADisplayLinkProvider: DisplayLinkProviding {
     }
 
     func start() {
-        displayLinkProvider = CADisplayLink(target: self, selector: #selector(displayLinkFired))
+        guard !isRunning else { return }
+
+        displayLinkProvider = CADisplayLink(target: self, selector: #selector(displayLinkFired(_:)))
         displayLinkProvider?.add(to: .current, forMode: .common)
 
         if #available(iOS 15.0, *) {
@@ -45,17 +47,15 @@ class CADisplayLinkProvider: DisplayLinkProviding {
 
     func stop() {
         displayLinkProvider?.invalidate()
-        displayLinkProvider?.remove(from: .current, forMode: .common)
         displayLinkProvider = nil
     }
 
     @objc
-    func displayLinkFired() {
-        guard let displayLinkProvider = displayLinkProvider else {
-            fatalError("Can't update animations without a display link")
-        }
+    func displayLinkFired(_ sender: CADisplayLink) {
+        // A callback from an invalidated link must not advance its replacement.
+        guard sender === displayLinkProvider else { return }
 
-        let dt = (displayLinkProvider.targetTimestamp - displayLinkProvider.timestamp)
+        let dt = sender.targetTimestamp - sender.timestamp
         self.frameCallback(dt)
     }
 }
