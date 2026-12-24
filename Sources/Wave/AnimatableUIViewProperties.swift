@@ -74,6 +74,20 @@ public class ViewAnimator {
     public var frame: CGRect {
         get { _frame }
         set { _frame = newValue }
+        _modify {
+            if AnimationController.shared.currentAnimationParameters != nil {
+                yield &_frame
+                return
+            }
+            // Match the frame getter's coordinate space, even when the view is transformed.
+            let before = CGRect(aroundPoint: view.center, size: view.bounds.size)
+            var edited = before
+            defer {
+                if edited.size != before.size { boundsSize = edited.size }
+                if edited.center != before.center { center = edited.center }
+            }
+            yield &edited
+        }
     }
 
     /// The origin of the attached `UIView`.
