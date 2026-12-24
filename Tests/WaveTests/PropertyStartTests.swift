@@ -95,6 +95,42 @@ final class PropertyStartTests: XCTestCase {
         XCTAssertTrue(view.layer.animators.isEmpty)
     }
 
+    func testReleaseAtCurrentCenterStartsMotionOnAnIdleView() {
+        let view = UIView(frame: CGRect(x: 20, y: 10, width: 50, height: 40))
+        let target = view.center
+        let velocity = CGPoint(x: 600, y: 0)
+        var completions = 0
+        Wave.animate(withSpring: .defaultInteractive, gestureVelocity: velocity) {
+            view.animator.frame = view.frame
+            view.animator.scale = CGPoint(x: 1, y: 1)
+        } completion: { finished, retargeted in
+            XCTAssertTrue(finished)
+            XCTAssertFalse(retargeted)
+            completions += 1
+        }
+
+        XCTAssertEqual(completions, 0)
+        XCTAssertEqual(view.animators.count, 1)
+        XCTAssertEqual(view.center, target)
+        AnimationController.shared.updateAnimations(dt: 1.0 / 60)
+        XCTAssertGreaterThan(view.center.x, target.x)
+        XCTAssertEqual(view.animator.center, target)
+        for _ in 0..<24 { AnimationController.shared.updateAnimations(dt: 1.0 / 60) }
+        XCTAssertEqual(view.center, target)
+        XCTAssertEqual(completions, 1)
+        XCTAssertTrue(view.animators.isEmpty)
+    }
+
+    func testZeroVelocityAtRestIsANoOp() {
+        let view = UIView()
+        var completed = false
+        Wave.animate(withSpring: .defaultInteractive, gestureVelocity: .zero) {
+            view.animator.center = view.center
+        } completion: { finished, _ in completed = finished }
+        XCTAssertTrue(completed)
+        XCTAssertTrue(view.animators.isEmpty)
+    }
+
     func testGestureHandoffToTheSameCenterTargetStartsFreshMotion() throws {
         for velocity in [CGPoint(x: 800, y: -400), .zero] {
             let view = UIView(frame: CGRect(x: 0, y: 0, width: 20, height: 20))

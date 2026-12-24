@@ -235,11 +235,15 @@ extension ViewAnimator {
     ) where T.ValueType == T {
         let controller = AnimationController.shared
         let current = view.animators[type] as? SpringAnimator<T>
-        guard current != nil || initialValue != target else { return }
+        let parameters = controller.currentAnimationParameters
+        // A release at the destination still has momentum, even on an idle view.
+        let hasRelease = type == .frameCenter && parameters?.mode == .animated &&
+            (parameters?.gestureVelocity ?? .zero) != .zero
+        guard current != nil || initialValue != target || hasRelease else { return }
 
         // A direct write changes only the displayed value. An explicit block
         // can take ownership of a running spring, including an immediate stop.
-        guard let settings = controller.currentAnimationParameters,
+        guard let settings = parameters,
               settings.mode == .animated || current != nil else {
             controller.applyChanges { update(view, target) }
             return
