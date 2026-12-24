@@ -192,11 +192,20 @@ extension LayerAnimator {
             return
         }
 
-        let animation = current ?? SpringAnimator<T>(spring: settings.spring, value: initialValue, target: target)
-        // Owner and setter are fixed for this property. Retargets only change motion settings.
-        if current == nil {
-            animation.bind(to: layer, update: update) { owner in
-                owner.animators.removeValue(forKey: type)
+        let animation: SpringAnimator<T>
+        if let current = current {
+            animation = current
+        } else {
+            animation = SpringAnimator(spring: settings.spring, value: initialValue, target: target)
+            animation.valueChanged = { [weak layer, weak animation] value in
+                guard let layer = layer else {
+                    animation?.cancelPropertyAnimation()
+                    return
+                }
+                update(layer, value)
+            }
+            animation.removeFromOwner = { [weak layer] in
+                layer?.animators.removeValue(forKey: type)
             }
             layer.animators[type] = animation
         }

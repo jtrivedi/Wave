@@ -114,7 +114,7 @@ public class SpringAnimator<T: SpringInterpolatable>: AnimatorProviding {
     private var currentVelocity: T.VelocityType
     private var hasPendingEdits = false
 
-    private var removeFromOwner: (() -> Void)?
+    var removeFromOwner: (() -> Void)?
     private var group: AnimationController.AnimationGroup?
 
     // Settlement and motion use the same elapsed time, even if the display skips a refresh.
@@ -229,28 +229,7 @@ public class SpringAnimator<T: SpringInterpolatable>: AnimatorProviding {
         spring.settlingDuration
     }
 
-    // The controller retains the spring while it runs. Its view or layer can go
-    // away sooner, even when a client keeps the public animator proxy alive.
-    func bind<Owner: AnyObject>(
-        to owner: Owner,
-        update: @escaping (Owner, T.ValueType) -> Void,
-        remove: @escaping (Owner) -> Void
-    ) {
-        valueChanged = { [weak owner, weak self] value in
-            guard let owner = owner else {
-                self?.cancelPropertyAnimation()
-                return
-            }
-            update(owner, value)
-        }
-        // Property cleanup only runs on finish. Installing it as a public
-        // completion would open a client transaction on every gesture retarget.
-        removeFromOwner = { [weak owner] in
-            if let owner = owner { remove(owner) }
-        }
-    }
-
-    private func cancelPropertyAnimation() {
+    func cancelPropertyAnimation() {
         let cancelledGroup = group
         group = nil
         reset()
