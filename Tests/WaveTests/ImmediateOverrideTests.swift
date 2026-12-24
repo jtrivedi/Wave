@@ -219,6 +219,21 @@ final class ImmediateOverrideTests: XCTestCase {
                       read: { CGPoint(x: $0.transform.a, y: $0.transform.d) })
     }
 
+    func testSameScaleTargetCanChangeAnActiveSpring() throws {
+        let view = UIView()
+        let target = CGPoint(x: 2, y: 3)
+        Wave.animate(withSpring: .defaultAnimated) { view.animator.scale = target }
+        let animator = try XCTUnwrap(view.animators[.scale] as? SpringAnimator<CGPoint>)
+        animator.updateAnimation(dt: dt)
+        let velocity = animator.velocity
+
+        Wave.animate(withSpring: .defaultInteractive) { view.animator.scale = target }
+
+        XCTAssertEqual(animator.spring, .defaultInteractive)
+        XCTAssertEqual(animator.velocity, velocity)
+        Wave.animate(withSpring: .defaultNonAnimated) { view.animator.scale = target }
+    }
+
     func testUnderdampedMotionContinuesWithoutAnImmediateWrite() throws {
         let view = UIView()
         let spring = Spring(dampingRatio: 0.45, response: 0.5)

@@ -160,11 +160,23 @@ public class SpringAnimator<T: SpringInterpolatable>: AnimatorProviding {
     public func start() {
         precondition(value != nil, "Animation must have a non-nil `value` before starting.")
         precondition(target != nil, "Animation must have a non-nil `target` before starting.")
+        start(displayedValue: nil)
+    }
+
+    func start(displayedValue: T.ValueType?) {
         if state != .running || hasPendingEdits { beginRun() }
-        updateAnimation(dt: .zero)
+
+        // Geometry setters can skip the initial write when the value is already on screen.
+        let controller = AnimationController.shared
+        if displayedValue != value || integralizeValues || mode == .nonAnimated ||
+            spring.response == 0 || (runningTime ?? 0) >= settlingTime {
+            controller.withoutImplicitAnimations {
+                updateAnimation(dt: .zero)
+            }
+        }
 
         // The initial callback can stop this run or start another one.
-        AnimationController.shared.updateAnimationList(for: self)
+        controller.updateAnimationList(for: self)
     }
 
     /**
@@ -243,10 +255,12 @@ public class SpringAnimator<T: SpringInterpolatable>: AnimatorProviding {
     func animate(
         to target: T.ValueType,
         with settings: AnimationController.AnimationParameters,
-        velocity: T.VelocityType? = nil
+        velocity: T.VelocityType? = nil,
+        displayedValue: T.ValueType? = nil
     ) {
         // A repeated animated write leaves the original run and its completion alone.
-        if state == .running, self.target == target, settings.mode == .animated {
+        if state == .running, self.target == target, settings.mode == .animated,
+           spring == settings.spring, velocity == nil {
             return
         }
 
@@ -261,7 +275,7 @@ public class SpringAnimator<T: SpringInterpolatable>: AnimatorProviding {
             self.velocity = velocity
         }
         self.target = target
-        start()
+        start(displayedValue: displayedValue)
     }
 
     // The first frame uses the display interval. Later frames include any missed refreshes.

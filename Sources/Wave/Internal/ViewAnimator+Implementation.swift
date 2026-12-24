@@ -65,7 +65,8 @@ extension ViewAnimator {
         set {
             let initialValue = view.center
             let velocity = AnimationController.shared.currentAnimationParameters?.gestureVelocity
-            animate(.frameCenter, from: initialValue, to: newValue, velocity: velocity) { view, value in
+            animate(.frameCenter, from: initialValue, to: newValue, velocity: velocity,
+                    currentValue: initialValue) { view, value in
                 view.center = value
             }
         }
@@ -191,7 +192,9 @@ extension ViewAnimator {
         }
         set {
             let initialValue = CGPoint(x: view.transform.a, y: view.transform.d)
-            animate(.scale, from: initialValue, to: newValue) { view, value in
+            // Negative components are clamped by the setter, so they still require a write.
+            let currentScale = initialValue.x >= 0 && initialValue.y >= 0 ? initialValue : nil
+            animate(.scale, from: initialValue, to: newValue, currentValue: currentScale) { view, value in
                 var transform = view.transform
                 transform.a = max(value.x, 0.0) // [1, 1]
                 transform.d = max(value.y, 0.0) // [2, 2]
@@ -227,6 +230,7 @@ extension ViewAnimator {
         from initialValue: T,
         to target: T,
         velocity: T.VelocityType? = nil,
+        currentValue: T? = nil,
         update: @escaping (UIView, T) -> Void
     ) where T.ValueType == T {
         let controller = AnimationController.shared
@@ -248,7 +252,7 @@ extension ViewAnimator {
             })
             view.animators[type] = animation
         }
-        animation.animate(to: target, with: settings, velocity: velocity)
+        animation.animate(to: target, with: settings, velocity: velocity, displayedValue: currentValue)
     }
 
     private var runningCenterAnimator: SpringAnimator<CGPoint>? {
