@@ -31,10 +31,16 @@ At its core, [retargeting](https://developer.apple.com/videos/play/wwdc2018/803/
 
 ### Installation
 
-In Xcode, choose **File → Add Package Dependencies** and paste the URL below. In `Package.swift`, use the same URL with your preferred version range.
+In Xcode, choose **File → Add Package Dependencies** and paste the URL below.
 
 ```text
 https://github.com/jtrivedi/Wave
+```
+
+In `Package.swift`, add Wave to your package’s `dependencies` array.
+
+```swift
+.package(url: "https://github.com/jtrivedi/Wave", from: "0.3.4")
 ```
 
 If you clone the repo, you can run the sample app, which contains a few interactive demos to understand what Wave provides.
