@@ -30,12 +30,7 @@ extension LayerAnimator {
             runningCornerRadiusAnimator?.target ?? layer.cornerRadius
         }
         set {
-            guard cornerRadius != newValue || runningCornerRadiusAnimator?.needsCurrentTargetUpdate == true else {
-                return
-            }
-
-            let initialValue = layer.cornerRadius
-            animate(.cornerRadius, from: initialValue, to: newValue) { layer, value in
+            animate(.cornerRadius, from: layer.cornerRadius, to: newValue) { layer, value in
                 layer.cornerRadius = value
             }
         }
@@ -91,12 +86,7 @@ extension LayerAnimator {
             runningBorderWidthAnimator?.target ?? layer.borderWidth
         }
         set {
-            guard borderWidth != newValue || runningBorderWidthAnimator?.needsCurrentTargetUpdate == true else {
-                return
-            }
-
-            let initialValue = layer.borderWidth
-            animate(.borderWidth, from: initialValue, to: newValue) { layer, value in
+            animate(.borderWidth, from: layer.borderWidth, to: newValue) { layer, value in
                 layer.borderWidth = value
             }
         }
@@ -136,12 +126,7 @@ extension LayerAnimator {
             runningShadowOffsetAnimator?.target ?? layer.shadowOffset
         }
         set {
-            guard shadowOffset != newValue || runningShadowOffsetAnimator?.needsCurrentTargetUpdate == true else {
-                return
-            }
-
-            let initialValue = layer.shadowOffset
-            animate(.shadowOffset, from: initialValue, to: newValue) { layer, value in
+            animate(.shadowOffset, from: layer.shadowOffset, to: newValue) { layer, value in
                 layer.shadowOffset = value
             }
         }
@@ -152,12 +137,7 @@ extension LayerAnimator {
             runningShadowRadiusAnimator?.target ?? CGFloat(layer.shadowRadius)
         }
         set {
-            guard shadowRadius != newValue || runningShadowRadiusAnimator?.needsCurrentTargetUpdate == true else {
-                return
-            }
-
-            let initialValue = CGFloat(layer.shadowRadius)
-            animate(.shadowRadius, from: initialValue, to: newValue) { layer, value in
+            animate(.shadowRadius, from: CGFloat(layer.shadowRadius), to: newValue) { layer, value in
                 layer.shadowRadius = max(0, value)
             }
         }
@@ -175,13 +155,8 @@ extension LayerAnimator {
         to target: CGFloat,
         update: @escaping (CALayer, CGFloat) -> Void
     ) {
-        // A live spring has a full-precision target. An idle layer stores only a Float.
-        if let current = layer.animators[type] as? SpringAnimator<CGFloat> {
-            guard current.target != target || current.needsCurrentTargetUpdate else { return }
-        } else if initialValue == Float(target) {
-            return
-        }
-
+        // An idle layer stores only a Float. Running springs compare their full-precision targets.
+        if initialValue == Float(target), layer.animators[type] == nil { return }
         animate(type, from: CGFloat(initialValue), to: target, update: update)
     }
 
@@ -195,7 +170,6 @@ extension LayerAnimator {
         let initial = WaveColor(_cgColor: initialValue).rgbaComponents
         let previous = current?.target ?? initial
         let target = previous.target(for: WaveColor(_cgColor: newValue))
-        guard target != previous || current?.needsCurrentTargetUpdate == true else { return }
 
         animate(type, from: initial, to: target, update: update)
     }
@@ -208,6 +182,8 @@ extension LayerAnimator {
     ) where T.ValueType == T {
         let controller = AnimationController.shared
         let current = layer.animators[type] as? SpringAnimator<T>
+        guard current != nil || initialValue != target else { return }
+
         // A direct write changes only the displayed value. An explicit block
         // can take ownership of a running spring, including an immediate stop.
         guard let settings = controller.currentAnimationParameters,
@@ -217,7 +193,6 @@ extension LayerAnimator {
         }
 
         let animation = current ?? SpringAnimator<T>(spring: settings.spring, value: initialValue, target: target)
-        animation.configure(withSettings: settings, target: target)
         // Owner and setter are fixed for this property. Retargets only change motion settings.
         if current == nil {
             animation.bind(to: layer, update: update) { owner in
@@ -225,7 +200,7 @@ extension LayerAnimator {
             }
             layer.animators[type] = animation
         }
-        animation.start()
+        animation.animate(to: target, with: settings)
     }
 
     private var runningCornerRadiusAnimator: SpringAnimator<CGFloat>? {

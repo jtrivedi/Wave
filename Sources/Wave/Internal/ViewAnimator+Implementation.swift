@@ -64,13 +64,7 @@ extension ViewAnimator {
         }
         set {
             let initialValue = view.center
-            let current = runningCenterAnimator
             let velocity = AnimationController.shared.currentAnimationParameters?.gestureVelocity
-            guard (current?.target ?? initialValue) != newValue || current?.needsCurrentTargetUpdate == true
-                    || (current != nil && velocity != nil) else {
-                return
-            }
-
             animate(.frameCenter, from: initialValue, to: newValue, velocity: velocity,
                     currentValue: initialValue) { view, value in
                 view.center = value
@@ -83,12 +77,7 @@ extension ViewAnimator {
             runningBoundsOriginAnimator?.target ?? view.bounds.origin
         }
         set {
-            guard boundsOrigin != newValue || runningBoundsOriginAnimator?.needsCurrentTargetUpdate == true else {
-                return
-            }
-
-            let initialValue = view.bounds.origin
-            animate(.boundsOrigin, from: initialValue, to: newValue) { view, boundsOrigin in
+            animate(.boundsOrigin, from: view.bounds.origin, to: newValue) { view, boundsOrigin in
                 view.bounds.origin = boundsOrigin
             }
         }
@@ -99,12 +88,7 @@ extension ViewAnimator {
             runningBoundsSizeAnimator?.target ?? view.bounds.size
         }
         set {
-            guard boundsSize != newValue || runningBoundsSizeAnimator?.needsCurrentTargetUpdate == true else {
-                return
-            }
-
-            let initialValue = view.bounds.size
-            animate(.boundsSize, from: initialValue, to: newValue) { view, size in
+            animate(.boundsSize, from: view.bounds.size, to: newValue) { view, size in
                 view.bounds = CGRect(origin: view.bounds.origin, size: size)
             }
         }
@@ -119,11 +103,9 @@ extension ViewAnimator {
             }
         }
         set {
-            let current = runningBackgroundColorAnimator
             let initial = (view.backgroundColor ?? .clear).rgbaComponents
-            let previous = current?.target ?? initial
+            let previous = runningBackgroundColorAnimator?.target ?? initial
             let target = previous.target(for: newValue)
-            guard target != previous || current?.needsCurrentTargetUpdate == true else { return }
 
             animate(.backgroundColor, from: initial, to: target) { view, components in
                 view.backgroundColor = components.uiColor
@@ -210,11 +192,6 @@ extension ViewAnimator {
         }
         set {
             let initialValue = CGPoint(x: view.transform.a, y: view.transform.d)
-            let current = runningScaleAnimator
-            guard (current?.target ?? initialValue) != newValue || current?.needsCurrentTargetUpdate == true else {
-                return
-            }
-
             // Negative components are clamped by the setter, so they still require a write.
             let currentScale = initialValue.x >= 0 && initialValue.y >= 0 ? initialValue : nil
             animate(.scale, from: initialValue, to: newValue, currentValue: currentScale) { view, value in
@@ -232,10 +209,6 @@ extension ViewAnimator {
             return runningTranslationAnimator?.target ?? currentTranslation
         }
         set {
-            guard translation != newValue || runningTranslationAnimator?.needsCurrentTargetUpdate == true else {
-                return
-            }
-
             let initialValue = CGPoint(x: view.transform.tx, y: view.transform.ty)
             animate(.translation, from: initialValue, to: newValue) { view, value in
                 var transform = view.transform
@@ -262,6 +235,8 @@ extension ViewAnimator {
     ) where T.ValueType == T {
         let controller = AnimationController.shared
         let current = view.animators[type] as? SpringAnimator<T>
+        guard current != nil || initialValue != target else { return }
+
         // A direct write changes only the displayed value. An explicit block
         // can take ownership of a running spring, including an immediate stop.
         guard let settings = controller.currentAnimationParameters,
@@ -271,7 +246,6 @@ extension ViewAnimator {
         }
 
         let animation = current ?? SpringAnimator<T>(spring: settings.spring, value: initialValue, target: target)
-        animation.configure(withSettings: settings, target: target, velocity: velocity)
         // Owner and setter are fixed for this property. Retargets only change motion settings.
         if current == nil {
             animation.bind(to: view, update: update) { owner in
@@ -279,11 +253,7 @@ extension ViewAnimator {
             }
             view.animators[type] = animation
         }
-        if let currentValue = currentValue {
-            animation.startProperty(at: currentValue)
-        } else {
-            animation.start()
-        }
+        animation.animate(to: target, with: settings, velocity: velocity, displayedValue: currentValue)
     }
 
     private var runningCenterAnimator: SpringAnimator<CGPoint>? {

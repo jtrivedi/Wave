@@ -254,15 +254,6 @@ public class SpringAnimator<T: SpringInterpolatable>: AnimatorProviding {
         spring.settlingDuration
     }
 
-    // Property getters expose the destination. An equal destination still needs
-    // a write for a temporary value, an explicit stop or new motion settings.
-    var needsCurrentTargetUpdate: Bool {
-        guard state == .running else { return false }
-        guard let settings = AnimationController.shared.currentAnimationParameters,
-              settings.mode == .animated else { return true }
-        return spring != settings.spring
-    }
-
     // The controller retains the spring while it runs. Its view or layer can go
     // away sooner, even when a client keeps the public animator proxy alive.
     func bind<Owner: AnyObject>(
@@ -291,11 +282,18 @@ public class SpringAnimator<T: SpringInterpolatable>: AnimatorProviding {
         cancelledGroup?.cancel()
     }
 
-    func configure(
-        withSettings settings: AnimationController.AnimationParameters,
-        target: T.ValueType,
-        velocity: T.VelocityType? = nil
+    func animate(
+        to target: T.ValueType,
+        with settings: AnimationController.AnimationParameters,
+        velocity: T.VelocityType? = nil,
+        displayedValue: T.ValueType? = nil
     ) {
+        // A repeated animated write leaves the original run and its completion alone.
+        if state == .running, self.target == target, settings.mode == .animated,
+           spring == settings.spring, velocity == nil {
+            return
+        }
+
         if group !== settings.group {
             group?.retarget()
             group = settings.group
@@ -312,6 +310,12 @@ public class SpringAnimator<T: SpringInterpolatable>: AnimatorProviding {
             beginRun()
         }
         self.target = target
+
+        if let displayedValue = displayedValue {
+            startProperty(at: displayedValue)
+        } else {
+            start()
+        }
     }
 
     func reset(preservingVelocity: Bool = false) {
