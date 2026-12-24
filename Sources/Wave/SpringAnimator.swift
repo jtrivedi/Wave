@@ -37,6 +37,7 @@ public class SpringAnimator<T: SpringInterpolatable>: AnimatorProviding {
             switch (oldValue, state) {
             case (.inactive, .running), (.ended, .running):
                 beginRun()
+                startID = runID
 
             default:
                 break
@@ -144,7 +145,9 @@ public class SpringAnimator<T: SpringInterpolatable>: AnimatorProviding {
     // Settlement and motion use the same elapsed time, even if the display skips a refresh.
     var runningTime: TimeInterval?
     private var previousFrameTarget: TimeInterval?
+    // Retargets renew settlement. Only a transition into running replaces a scheduled start.
     private(set) var runID: UInt64 = 0
+    private(set) var startID: UInt64 = 0
 
     private func beginRun() {
         hasNewInputs = false

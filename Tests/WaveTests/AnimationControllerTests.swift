@@ -187,14 +187,6 @@ final class AnimationControllerTests: XCTestCase {
     }
 
     func testPeerRestartDuringFrameWaitsUntilNextTick() {
-        checkPeerChange(restart: true)
-    }
-
-    func testPeerRetargetDuringFrameWaitsUntilNextTick() {
-        checkPeerChange(restart: false)
-    }
-
-    private func checkPeerChange(restart: Bool) {
         let first = SpringAnimator<CGFloat>(spring: .defaultAnimated, value: 0, target: 1)
         let second = SpringAnimator<CGFloat>(spring: .defaultAnimated, value: 0, target: 1)
         first.start()
@@ -206,10 +198,10 @@ final class AnimationControllerTests: XCTestCase {
             publishes += 1
             guard changed == nil else { return }
             changed = peer
-            if restart { peer.stop() }
+            peer.stop()
             peer.target = 2
             peer.velocity = 3
-            if restart { peer.start() }
+            peer.start()
         }
         first.valueChanged = { [unowned second] _ in change(second) }
         second.valueChanged = { [unowned first] _ in change(first) }
@@ -221,18 +213,49 @@ final class AnimationControllerTests: XCTestCase {
         }
 
         link.tick(dt)
-        XCTAssertEqual(publishes, restart ? 2 : 1) // start() publishes synchronously.
+        XCTAssertEqual(publishes, 2) // start() publishes synchronously.
         XCTAssertEqual(changed?.value, 0)
         XCTAssertEqual(changed?.velocity, 3)
         XCTAssertEqual(changed?.runningTime, 0)
 
         link.tick(dt)
-        XCTAssertEqual(publishes, restart ? 4 : 3)
+        XCTAssertEqual(publishes, 4)
         XCTAssertEqual(changed?.runningTime, dt)
         XCTAssertGreaterThan(changed?.value ?? 0, 0)
         XCTAssertEqual(controller.scheduledAnimationCount, 2)
         XCTAssertEqual(link.starts, 1)
         XCTAssertEqual(link.stops, 0)
+    }
+
+    func testRetargetingAFollowerEveryFrameKeepsBothMoving() {
+        let a = SpringAnimator<CGFloat>(spring: .defaultAnimated, value: 0, target: 1)
+        let b = SpringAnimator<CGFloat>(spring: .defaultAnimated, value: 0, target: 1)
+        a.start()
+        b.start()
+        defer {
+            a.stop()
+            b.stop()
+        }
+
+        // Let the first callback drive the other animator, regardless of dictionary order.
+        var follower: SpringAnimator<CGFloat>?
+        var publishes = 0
+        func drive(_ peer: SpringAnimator<CGFloat>, to value: CGFloat) {
+            publishes += 1
+            if follower == nil { follower = peer }
+            if peer === follower { peer.target = value }
+        }
+        a.valueChanged = { [unowned b] in drive(b, to: $0) }
+        b.valueChanged = { [unowned a] in drive(a, to: $0) }
+
+        for frame in 1...10 {
+            let previous = follower?.value ?? 0
+            link.tick(dt)
+            XCTAssertEqual(publishes, 2 * frame)
+            XCTAssertGreaterThan(follower?.value ?? 0, previous)
+        }
+        a.valueChanged = nil
+        b.valueChanged = nil
     }
 
     func testLayerDeallocationCancelsUndampedMotionAndReleasesCompletion() {

@@ -26,13 +26,13 @@ internal class AnimationController {
     }
 
     func updateAnimations(dt: TimeInterval, frameTarget: TimeInterval? = nil) {
-        // A peer can restart or retarget an animator before its turn. Only the runs
-        // present at the start of this frame may consume its elapsed time.
-        let scheduled = animations.values.map { ($0, $0.runID) }
+        // Skip a peer that stopped and restarted during this tick. A retargeted
+        // peer still needs its step, even if another spring drives it every frame.
+        let scheduled = animations.values.map { ($0, $0.startID) }
         // The outer transaction batches all the layer changes into one commit.
         // A nested transaction keeps a callback's settings local to its animator.
         withoutImplicitAnimations {
-            for (animation, runID) in scheduled where animation.state == .running && animation.runID == runID {
+            for (animation, startID) in scheduled where animation.state == .running && animation.startID == startID {
                 withoutImplicitAnimations {
                     animation.updateAnimation(dt: dt, frameTarget: frameTarget)
                 }
