@@ -98,17 +98,14 @@ The block-based API currently supports animating the following properties. For o
 * `backgroundColor`
 * `cornerRadius`
 * `scale`
+* `rotation` (radians)
 * `translation`
 * `shadowColor/radius/offset/opacity`
 * `borderColor/borderWidth`
 
-Upcoming properties:
-
-* `rotation`
-
 #### Property-Based Animation
 
-While the block-based API is often most convenient, you may want to animate something that the block-based API doesn’t yet support (e.x. rotation). Or, you may want the flexibility of getting the intermediate spring values and driving an animation yourself (e.x. a progress value).
+Use a `SpringAnimator` directly to animate a custom property or to read the spring’s value on every frame.
 
 For example, to draw the orange path of the PiP demo, we need to know the value of every `CGPoint` from the view’s initial center, to its destination center:
 

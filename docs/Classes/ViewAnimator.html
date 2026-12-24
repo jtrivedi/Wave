@@ -565,7 +565,7 @@ This is a convenience API that forwards to the <code>CALayer</code>&rsquo;s <cod
                     <section class="section">
                       <div class="pointer"></div>
                       <div class="abstract">
-                        <p>The affine scale transform of the attached <code>UIView</code>&lsquo;s <code>layer</code>.</p>
+                        <p>Scale along the view&rsquo;s local axes, applied before rotation. Negative values clamp to zero.</p>
 
                       </div>
                       <div class="declaration">
@@ -573,6 +573,34 @@ This is a convenience API that forwards to the <code>CALayer</code>&rsquo;s <cod
                         <div class="language">
                           <p class="aside-title">Swift</p>
                           <pre class="highlight swift"><code><span class="k">var</span> <span class="nv">scale</span><span class="p">:</span> <span class="kt">CGPoint</span> <span class="p">{</span> <span class="k">get</span> <span class="k">set</span> <span class="p">}</span></code></pre>
+
+                        </div>
+                      </div>
+                    </section>
+                  </div>
+                </li>
+                <li class="item">
+                  <div>
+                    <code>
+                    <a name="/s:4Wave12ViewAnimatorC8rotation14CoreFoundation7CGFloatVvp"></a>
+                    <a name="//apple_ref/swift/Property/rotation" class="dashAnchor"></a>
+                    <a class="token" href="#/s:4Wave12ViewAnimatorC8rotation14CoreFoundation7CGFloatVvp">rotation</a>
+                    </code>
+                  </div>
+                  <div class="height-container">
+                    <div class="pointer-container"></div>
+                    <section class="section">
+                      <div class="pointer"></div>
+                      <div class="abstract">
+                        <p>Rotation in radians about the view&rsquo;s anchor point. Positive angles turn clockwise in UIKit.
+Angles are absolute and can span multiple turns. Add <code>2 * .pi</code> for one more full turn.</p>
+
+                      </div>
+                      <div class="declaration">
+                        <h4>Declaration</h4>
+                        <div class="language">
+                          <p class="aside-title">Swift</p>
+                          <pre class="highlight swift"><code><span class="k">var</span> <span class="nv">rotation</span><span class="p">:</span> <span class="kt">CGFloat</span> <span class="p">{</span> <span class="k">get</span> <span class="k">set</span> <span class="p">}</span></code></pre>
 
                         </div>
                       </div>
@@ -592,7 +620,7 @@ This is a convenience API that forwards to the <code>CALayer</code>&rsquo;s <cod
                     <section class="section">
                       <div class="pointer"></div>
                       <div class="abstract">
-                        <p>The affine translation transform of the attached <code>UIView</code>&lsquo;s <code>layer</code>.</p>
+                        <p>Translation in the superview&rsquo;s coordinates, independent of scale and rotation.</p>
 
                       </div>
                       <div class="declaration">

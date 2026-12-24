@@ -165,7 +165,7 @@
 
         <section class="section">
           <div class="section-content top-matter">
-            
+
             <p align="center">
     <img width="400" src="./Assets/Logo.png">
 </p>
@@ -258,19 +258,14 @@
 <li><code>backgroundColor</code></li>
 <li><code>cornerRadius</code></li>
 <li><code>scale</code></li>
+<li><code>rotation</code> (radians)</li>
 <li><code>translation</code></li>
 <li><code>shadowColor/radius/offset/opacity</code></li>
 <li><code>borderColor/borderWidth</code></li>
 </ul>
-
-<p>Upcoming properties:</p>
-
-<ul>
-<li><code>rotation</code></li>
-</ul>
 <h4 id='property-based-animation' class='heading'>Property-Based Animation</h4>
 
-<p>While the block-based API is often most convenient, you may want to animate something that the block-based API doesn’t yet support (e.x. rotation). Or, you may want the flexibility of getting the intermediate spring values and driving an animation yourself (e.x. a progress value).</p>
+<p>Use a <code><a href="Classes/SpringAnimator.html">SpringAnimator</a></code> directly to animate a custom property or to read the spring’s value on every frame.</p>
 
 <p>For example, to draw the orange path of the PiP demo, we need to know the value of every <code>CGPoint</code> from the view’s initial center, to its destination center:</p>
 <pre class="highlight swift"><code><span class="c1">// When the gesture ends, create a `CGPoint` animator from the PiP view's initial center, to its target.</span>
