@@ -295,78 +295,56 @@ public class SpringAnimator<T: SpringInterpolatable>: AnimatorProviding {
         state = .inactive
     }
 
-    // Use the nominal interval for a new run. Subsequent presentation targets include
-    // missed refreshes. A long suspension must not trigger unbounded work on resume.
-    private func frameAdvance(
-        dt: TimeInterval,
-        frameTarget: TimeInterval?
-    ) -> (duration: TimeInterval, steps: Int, stepSize: TimeInterval)? {
+    // The first frame uses the display interval. Later frames include any missed refreshes.
+    private func frameDuration(dt: TimeInterval, frameTarget: TimeInterval?) -> TimeInterval? {
         guard dt.isFinite, dt >= 0 else { return nil }
-        guard dt > 0 else { return frameTarget == nil ? (0, 1, 0) : nil }
+        if dt == 0 { return frameTarget == nil ? 0 : nil }
 
-        var duration = dt
+        var elapsed = dt
         if let target = frameTarget {
-            guard target.isFinite else { return nil }
-            if let previous = previousFrameTarget {
-                guard target != previous else { return nil }
-                // A reset display clock starts a new timeline.
-                if target > previous { duration = target - previous }
+            guard target.isFinite, target != previousFrameTarget else { return nil }
+            if let previous = previousFrameTarget, target > previous {
+                elapsed = target - previous
             }
         }
         previousFrameTarget = frameTarget
-
-        // Keep the regular cadence at 60–120 Hz, with at most 30 steps per callback.
-        duration = min(duration, 0.25)
-        let stepLimit = min(1.0 / 60, max(dt, 1.0 / 120))
-        // Rounding noise in the timestamps must not split ordinary frames in two.
-        let steps = max(1, Int(ceil(duration / stepLimit - 1e-6)))
-        return (duration, steps, stepLimit)
+        return min(elapsed, 0.25) // Bound the work after a long suspension.
     }
 
     func updateAnimation(dt: TimeInterval, frameTarget: TimeInterval? = nil) {
-        guard let value = value, let target = target else {
+        guard var position = value, let target = target else {
             reset()
             return
         }
 
         if state != .running { beginRun() }
-        let isAnimated = spring.response > .zero && mode != .nonAnimated
-        if isAnimated {
-            guard let advance = frameAdvance(dt: dt, frameTarget: frameTarget) else { return }
-            runningTime? += advance.duration
-            var position = value
+        let animated = mode == .animated && spring.response > 0
+        if animated {
+            guard let elapsed = frameDuration(dt: dt, frameTarget: frameTarget) else { return }
+            runningTime? += elapsed
+
+            // Count whole steps plus any remainder, ignoring timestamp rounding.
+            let interval = clip(value: dt, lower: 1.0 / 120, upper: 1.0 / 60)
+            let steps = max(1, Int(ceil(elapsed / interval - 1e-6)))
             var speed = velocity
-            // Preserve regular steps and apply any fractional remainder last.
-            for index in 0..<advance.steps {
-                let step = index == advance.steps - 1
-                    ? advance.duration - Double(index) * advance.stepSize
-                    : advance.stepSize
+            for index in 0..<steps {
+                let step = index == steps - 1 ? elapsed - Double(index) * interval : interval
                 (position, speed) = T.updateValue(spring: spring, value: position, target: target, velocity: speed, dt: step)
             }
-            currentValue = position
             currentVelocity = speed
         } else {
-            currentValue = target
             currentVelocity = .zero
         }
 
+        let finished = !animated || (runningTime ?? 0) >= settlingTime
+        let result = finished ? target : position
+        currentValue = result
         hasPendingEdits = false
 
-        // Publish only the final result, however many simulation steps the frame needed.
-        let animationFinished = !isAnimated || (runningTime ?? 0) >= settlingTime
+        // A callback can restart or retarget the spring before this frame returns.
         let frameRunID = runID
-
-        if animationFinished {
-            currentValue = target
-        }
-
-        if let value = self.value {
-            let callbackValue = integralizeValues ? value.scaledIntegral : value
-            valueChanged?(callbackValue)
-        }
-
-        // valueChanged can retarget or restart this animator, even at the same target.
-        if animationFinished, runID == frameRunID, self.target == target {
+        valueChanged?(integralizeValues ? result.scaledIntegral : result)
+        if finished, runID == frameRunID, self.target == target {
             finish(at: target)
         }
     }
