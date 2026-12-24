@@ -21,17 +21,17 @@ internal class AnimationController {
 
     static let shared = AnimationController()
 
-    lazy var displayLinkProvider: DisplayLinkProviding = DisplayLinkProvider { [weak self] dt in
-        self?.updateAnimations(dt: dt)
+    lazy var displayLinkProvider: DisplayLinkProviding = DisplayLinkProvider { [weak self] dt, frameTarget in
+        self?.updateAnimations(dt: dt, frameTarget: frameTarget)
     }
 
-    func updateAnimations(dt: TimeInterval) {
+    func updateAnimations(dt: TimeInterval, frameTarget: TimeInterval? = nil) {
         // Skip a peer that stopped and restarted during this tick. A retargeted
         // peer still needs its step, even if another spring drives it every frame.
         let frameAnimations = animations.values.map { ($0, $0.startID) }
         withoutImplicitAnimations {
             for (animation, startID) in frameAnimations where animation.state == .running && animation.startID == startID {
-                animation.updateAnimation(dt: dt)
+                animation.updateAnimation(dt: dt, frameTarget: frameTarget)
             }
         }
 
@@ -39,10 +39,12 @@ internal class AnimationController {
         for (animation, _) in frameAnimations where animation.state != .running {
             removeAnimation(animation)
         }
-        if animations.isEmpty { displayLinkProvider.stop() }
+        updateDisplayLink()
     }
 
     private var animations: [UUID: AnimatorProviding] = [:]
+
+    var scheduledAnimationCount: Int { animations.count }
 
     private var settingsStack: [AnimationParameters] = []
 
@@ -70,20 +72,27 @@ internal class AnimationController {
         }
     }
 
-    func runPropertyAnimation(_ animation: AnimatorProviding) {
-        if animations.isEmpty {
-            displayLinkProvider.start()
+    func updateAnimationList(for animation: AnimatorProviding) {
+        if animation.state == .running {
+            animations[animation.id] = animation
+        } else {
+            removeAnimation(animation)
         }
-
-        animations[animation.id] = animation
-
-        animation.updateAnimation(dt: .zero)
+        updateDisplayLink()
     }
 
     private func removeAnimation(_ animation: AnimatorProviding) {
         animations.removeValue(forKey: animation.id)
         // A completion may already have set the next run's velocity.
         animation.state = .inactive
+    }
+
+    private func updateDisplayLink() {
+        if animations.isEmpty {
+            if displayLinkProvider.isRunning { displayLinkProvider.stop() }
+        } else if !displayLinkProvider.isRunning {
+            displayLinkProvider.start()
+        }
     }
 
     func withoutImplicitAnimations(_ updates: () -> Void) {

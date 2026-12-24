@@ -115,7 +115,9 @@ public class SpringAnimator<T: SpringInterpolatable>: AnimatorProviding {
 
     private var group: AnimationController.AnimationGroup?
 
+    // Settlement and motion use the same elapsed time, even if the display skips a refresh.
     var runningTime: TimeInterval?
+    private var previousFrameTarget: TimeInterval?
     private(set) var runID: UInt64 = 0
     private(set) var startID: UInt64 = 0
 
@@ -127,6 +129,7 @@ public class SpringAnimator<T: SpringInterpolatable>: AnimatorProviding {
             startID = runID
         }
         runningTime = 0
+        previousFrameTarget = nil
         hasPendingEdits = false
     }
 
@@ -157,7 +160,10 @@ public class SpringAnimator<T: SpringInterpolatable>: AnimatorProviding {
         precondition(value != nil, "Animation must have a non-nil `value` before starting.")
         precondition(target != nil, "Animation must have a non-nil `target` before starting.")
         if state != .running || hasPendingEdits { beginRun() }
-        AnimationController.shared.runPropertyAnimation(self)
+        updateAnimation(dt: .zero)
+
+        // The initial callback can stop this run or start another one.
+        AnimationController.shared.updateAnimationList(for: self)
     }
 
     /**
@@ -221,7 +227,23 @@ public class SpringAnimator<T: SpringInterpolatable>: AnimatorProviding {
         self.spring = settings.spring
     }
 
-    func updateAnimation(dt: TimeInterval) {
+    // The first frame uses the display interval. Later frames include any missed refreshes.
+    private func frameDuration(dt: TimeInterval, frameTarget: TimeInterval?) -> TimeInterval? {
+        guard dt.isFinite, dt >= 0 else { return nil }
+        if dt == 0 { return frameTarget == nil ? 0 : nil }
+
+        var elapsed = dt
+        if let target = frameTarget {
+            guard target.isFinite, target != previousFrameTarget else { return nil }
+            if let previous = previousFrameTarget, target > previous {
+                elapsed = target - previous
+            }
+        }
+        previousFrameTarget = frameTarget
+        return min(elapsed, 0.25) // Bound the work after a long suspension.
+    }
+
+    func updateAnimation(dt: TimeInterval, frameTarget: TimeInterval? = nil) {
         guard var position = value, let target = target else {
             cancel()
             return
@@ -230,8 +252,18 @@ public class SpringAnimator<T: SpringInterpolatable>: AnimatorProviding {
         if state != .running { beginRun() }
         let animated = mode == .animated && spring.response > 0
         if animated {
-            runningTime? += dt
-            (position, currentVelocity) = T.updateValue(spring: spring, value: position, target: target, velocity: velocity, dt: dt)
+            guard let elapsed = frameDuration(dt: dt, frameTarget: frameTarget) else { return }
+            runningTime? += elapsed
+
+            // Count whole steps plus any remainder, ignoring timestamp rounding.
+            let interval = clip(value: dt, lower: 1.0 / 120, upper: 1.0 / 60)
+            let steps = max(1, Int(ceil(elapsed / interval - 1e-6)))
+            var speed = velocity
+            for index in 0..<steps {
+                let step = index == steps - 1 ? elapsed - Double(index) * interval : interval
+                (position, speed) = T.updateValue(spring: spring, value: position, target: target, velocity: speed, dt: step)
+            }
+            currentVelocity = speed
         } else {
             currentVelocity = .zero
         }

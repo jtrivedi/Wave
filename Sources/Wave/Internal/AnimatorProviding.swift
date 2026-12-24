@@ -13,5 +13,5 @@ internal protocol AnimatorProviding: AnyObject {
 
     var state: AnimatorState { get set }
 
-    func updateAnimation(dt: TimeInterval)
+    func updateAnimation(dt: TimeInterval, frameTarget: TimeInterval?)
 }
