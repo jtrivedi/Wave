@@ -23,7 +23,7 @@
         <a class="header-link" href="../index.html">
           Wave
         </a>
-         (100% documented)
+         (80% documented)
       </p>
     
       <div class="header-col--secondary">
@@ -36,7 +36,7 @@
     </header>
 
     <p class="breadcrumbs">
-      <a class="breadcrumb" href="../index.html"> Reference</a>
+      <a class="breadcrumb" href="../index.html">Wave Reference</a>
       <img class="carat" src="../img/carat.png" alt=""/>
       SpringAnimator Class Reference
     </p>
@@ -44,6 +44,14 @@
     <div class="content-wrapper">
       <nav class="navigation">
         <ul class="nav-groups">
+          <li class="nav-group-name">
+            <a class="nav-group-name-link" href="../Guides.html">Guides</a>
+            <ul class="nav-group-tasks">
+              <li class="nav-group-task">
+                <a class="nav-group-task-link" href="../documentation.html">Documentation</a>
+              </li>
+            </ul>
+          </li>
           <li class="nav-group-name">
             <a class="nav-group-name-link" href="../Classes.html">Classes</a>
             <ul class="nav-group-tasks">
@@ -97,13 +105,10 @@
                 <a class="nav-group-task-link" href="../Extensions/CGSize.html">CGSize</a>
               </li>
               <li class="nav-group-task">
-                <a class="nav-group-task-link" href="../Extensions.html#/s:4Wave14RGBAComponentsV">RGBAComponents</a>
+                <a class="nav-group-task-link" href="../Extensions/UIColor.html">UIColor</a>
               </li>
               <li class="nav-group-task">
                 <a class="nav-group-task-link" href="../Extensions/UIView.html">UIView</a>
-              </li>
-              <li class="nav-group-task">
-                <a class="nav-group-task-link" href="../Extensions/WaveColor.html">WaveColor</a>
               </li>
             </ul>
           </li>
@@ -123,13 +128,13 @@
                 <a class="nav-group-task-link" href="../Functions.html#/s:4Wave8mapRange5value5inMin0E3Max03outF00hG04clipxx_xxxxSbtSFRzlF">mapRange(value:inMin:inMax:outMin:outMax:clip:)</a>
               </li>
               <li class="nav-group-task">
-                <a class="nav-group-task-link" href="../Functions.html#/s:4Wave7project5point8velocity16decelerationRateSo7CGPointVAG_AG12CoreGraphics7CGFloatVtF">project(point:velocity:decelerationRate:)</a>
+                <a class="nav-group-task-link" href="../Functions.html#/s:4Wave7project5point8velocity16decelerationRateSo7CGPointVAG_AG14CoreFoundation7CGFloatVtF">project(point:velocity:decelerationRate:)</a>
               </li>
               <li class="nav-group-task">
-                <a class="nav-group-task-link" href="../Functions.html#/s:4Wave7project5value8velocity16decelerationRate12CoreGraphics7CGFloatVAH_A2HtF">project(value:velocity:decelerationRate:)</a>
+                <a class="nav-group-task-link" href="../Functions.html#/s:4Wave7project5value8velocity16decelerationRate14CoreFoundation7CGFloatVAH_A2HtF">project(value:velocity:decelerationRate:)</a>
               </li>
               <li class="nav-group-task">
-                <a class="nav-group-task-link" href="../Functions.html#/s:4Wave10rubberband5value5range8interval1c12CoreGraphics7CGFloatVAI_SNyAIGA2ItF">rubberband(value:range:interval:c:)</a>
+                <a class="nav-group-task-link" href="../Functions.html#/s:4Wave10rubberband5value5range8interval1c14CoreFoundation7CGFloatVAI_SNyAIGA2ItF">rubberband(value:range:interval:c:)</a>
               </li>
             </ul>
           </li>
@@ -148,10 +153,10 @@
             <a class="nav-group-name-link" href="../Typealiases.html">Type Aliases</a>
             <ul class="nav-group-tasks">
               <li class="nav-group-task">
-                <a class="nav-group-task-link" href="../Typealiases.html#/WaveColor">WaveColor</a>
+                <a class="nav-group-task-link" href="../Typealiases.html#/s:4Wave0A5Colora">WaveColor</a>
               </li>
               <li class="nav-group-task">
-                <a class="nav-group-task-link" href="../Typealiases.html#/s:4Wave0A5Colora">WaveColor</a>
+                <a class="nav-group-task-link" href="../Typealiases.html#/s:4Wave0A6Springa">WaveSpring</a>
               </li>
             </ul>
           </li>
@@ -165,12 +170,13 @@
               <div class="declaration">
                 <div class="language">
                   
-                  <pre class="highlight swift"><code><span class="kd">public</span> <span class="kd">class</span> <span class="kt">SpringAnimator</span><span class="o">&lt;</span><span class="kt">T</span><span class="o">&gt;</span> <span class="p">:</span> <span class="kt">AnimatorProviding</span> <span class="k">where</span> <span class="kt">T</span> <span class="p">:</span> <span class="kt"><a href="../Protocols/SpringInterpolatable.html">SpringInterpolatable</a></span></code></pre>
-<pre class="highlight swift"><code><span class="kd">extension</span> <span class="kt">SpringAnimator</span><span class="p">:</span> <span class="kt">CustomStringConvertible</span></code></pre>
+                  <pre class="highlight swift"><code><span class="kd">class</span> <span class="kt">SpringAnimator</span><span class="o">&lt;</span><span class="kt">T</span><span class="o">&gt;</span> <span class="k">where</span> <span class="kt">T</span> <span class="p">:</span> <span class="kt"><a href="../Protocols/SpringInterpolatable.html">SpringInterpolatable</a></span></code></pre>
+<pre class="highlight swift"><code><span class="kd">extension</span> <span class="kt">SpringAnimator</span> <span class="p">:</span> <span class="kt">Copyable</span><span class="p">,</span> <span class="kt">CustomStringConvertible</span></code></pre>
 
                 </div>
               </div>
-            
+            <p>Undocumented</p>
+
           </div>
         </section>
 
@@ -191,14 +197,15 @@
                     <section class="section">
                       <div class="pointer"></div>
                       <div class="abstract">
-                        
+                        <p>Undocumented</p>
+
                         <a href="../Classes/SpringAnimator/Event.html" class="slightly-smaller">See more</a>
                       </div>
                       <div class="declaration">
                         <h4>Declaration</h4>
                         <div class="language">
                           <p class="aside-title">Swift</p>
-                          <pre class="highlight swift"><code><span class="kd">public</span> <span class="kd">enum</span> <span class="kt">Event</span></code></pre>
+                          <pre class="highlight swift"><code><span class="kd">enum</span> <span class="kt">Event</span></code></pre>
 
                         </div>
                       </div>
@@ -225,7 +232,7 @@
                         <h4>Declaration</h4>
                         <div class="language">
                           <p class="aside-title">Swift</p>
-                          <pre class="highlight swift"><code><span class="kd">public</span> <span class="k">let</span> <span class="nv">id</span><span class="p">:</span> <span class="kt">UUID</span></code></pre>
+                          <pre class="highlight swift"><code><span class="k">let</span> <span class="nv">id</span><span class="p">:</span> <span class="kt">UUID</span></code></pre>
 
                         </div>
                       </div>
@@ -252,7 +259,7 @@
                         <h4>Declaration</h4>
                         <div class="language">
                           <p class="aside-title">Swift</p>
-                          <pre class="highlight swift"><code><span class="kd">public</span> <span class="kd">private(set)</span> <span class="k">var</span> <span class="nv">state</span><span class="p">:</span> <span class="kt"><a href="../Enums/AnimatorState.html">AnimatorState</a></span> <span class="p">{</span> <span class="k">get</span> <span class="k">set</span> <span class="p">}</span></code></pre>
+                          <pre class="highlight swift"><code><span class="k">var</span> <span class="nv">state</span><span class="p">:</span> <span class="kt"><a href="../Enums/AnimatorState.html">AnimatorState</a></span> <span class="p">{</span> <span class="k">get</span> <span class="p">}</span></code></pre>
 
                         </div>
                       </div>
@@ -279,7 +286,7 @@
                         <h4>Declaration</h4>
                         <div class="language">
                           <p class="aside-title">Swift</p>
-                          <pre class="highlight swift"><code><span class="kd">public</span> <span class="k">var</span> <span class="nv">spring</span><span class="p">:</span> <span class="kt"><a href="../Classes/Spring.html">Spring</a></span></code></pre>
+                          <pre class="highlight swift"><code><span class="k">var</span> <span class="nv">spring</span><span class="p">:</span> <span class="kt"><a href="../Classes/Spring.html">Spring</a></span> <span class="p">{</span> <span class="k">get</span> <span class="k">set</span> <span class="p">}</span></code></pre>
 
                         </div>
                       </div>
@@ -308,7 +315,7 @@
                         <h4>Declaration</h4>
                         <div class="language">
                           <p class="aside-title">Swift</p>
-                          <pre class="highlight swift"><code><span class="kd">public</span> <span class="k">var</span> <span class="nv">value</span><span class="p">:</span> <span class="kt">T</span><span class="o">.</span><span class="kt">ValueType</span><span class="p">?</span></code></pre>
+                          <pre class="highlight swift"><code><span class="k">var</span> <span class="nv">value</span><span class="p">:</span> <span class="kt">T</span><span class="o">.</span><span class="kt">ValueType</span><span class="p">?</span> <span class="p">{</span> <span class="k">get</span> <span class="k">set</span> <span class="p">}</span></code></pre>
 
                         </div>
                       </div>
@@ -337,7 +344,7 @@
                         <h4>Declaration</h4>
                         <div class="language">
                           <p class="aside-title">Swift</p>
-                          <pre class="highlight swift"><code><span class="kd">public</span> <span class="k">var</span> <span class="nv">target</span><span class="p">:</span> <span class="kt">T</span><span class="o">.</span><span class="kt">ValueType</span><span class="p">?</span> <span class="p">{</span> <span class="k">get</span> <span class="k">set</span> <span class="p">}</span></code></pre>
+                          <pre class="highlight swift"><code><span class="k">var</span> <span class="nv">target</span><span class="p">:</span> <span class="kt">T</span><span class="o">.</span><span class="kt">ValueType</span><span class="p">?</span> <span class="p">{</span> <span class="k">get</span> <span class="k">set</span> <span class="p">}</span></code></pre>
 
                         </div>
                       </div>
@@ -366,7 +373,7 @@
                         <h4>Declaration</h4>
                         <div class="language">
                           <p class="aside-title">Swift</p>
-                          <pre class="highlight swift"><code><span class="kd">public</span> <span class="k">var</span> <span class="nv">velocity</span><span class="p">:</span> <span class="kt">T</span><span class="o">.</span><span class="kt">VelocityType</span></code></pre>
+                          <pre class="highlight swift"><code><span class="k">var</span> <span class="nv">velocity</span><span class="p">:</span> <span class="kt">T</span><span class="o">.</span><span class="kt">VelocityType</span> <span class="p">{</span> <span class="k">get</span> <span class="k">set</span> <span class="p">}</span></code></pre>
 
                         </div>
                       </div>
@@ -393,7 +400,7 @@
                         <h4>Declaration</h4>
                         <div class="language">
                           <p class="aside-title">Swift</p>
-                          <pre class="highlight swift"><code><span class="kd">public</span> <span class="k">var</span> <span class="nv">valueChanged</span><span class="p">:</span> <span class="p">((</span><span class="n">_</span> <span class="nv">currentValue</span><span class="p">:</span> <span class="kt">T</span><span class="o">.</span><span class="kt">ValueType</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="kt">Void</span><span class="p">)?</span></code></pre>
+                          <pre class="highlight swift"><code><span class="k">var</span> <span class="nv">valueChanged</span><span class="p">:</span> <span class="p">((</span><span class="kt">T</span><span class="o">.</span><span class="kt">ValueType</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="kt">Void</span><span class="p">)?</span></code></pre>
 
                         </div>
                       </div>
@@ -415,12 +422,15 @@
                       <div class="abstract">
                         <p>The completion block to call when the animation either finishes, or &ldquo;re-targets&rdquo; to a new target value.</p>
 
+<p>Wave disables implicit Core Animation actions during both <code><a href="../Classes/SpringAnimator.html#/s:4Wave14SpringAnimatorC12valueChangedy9ValueTypeQzcSgvp">valueChanged</a></code> and <code>completion</code>.
+During <code>.finished</code>, the animator is <code>.ended</code> with zero velocity and can be restarted.</p>
+
                       </div>
                       <div class="declaration">
                         <h4>Declaration</h4>
                         <div class="language">
                           <p class="aside-title">Swift</p>
-                          <pre class="highlight swift"><code><span class="kd">public</span> <span class="k">var</span> <span class="nv">completion</span><span class="p">:</span> <span class="p">((</span><span class="n">_</span> <span class="nv">event</span><span class="p">:</span> <span class="kt"><a href="../Classes/SpringAnimator/Event.html">Event</a></span><span class="p">)</span> <span class="o">-&gt;</span> <span class="kt">Void</span><span class="p">)?</span></code></pre>
+                          <pre class="highlight swift"><code><span class="k">var</span> <span class="nv">completion</span><span class="p">:</span> <span class="p">((</span><span class="kt">SpringAnimator</span><span class="o">&lt;</span><span class="kt">T</span><span class="o">&gt;.</span><span class="kt"><a href="../Classes/SpringAnimator/Event.html">Event</a></span><span class="p">)</span> <span class="o">-&gt;</span> <span class="kt">Void</span><span class="p">)?</span></code></pre>
 
                         </div>
                       </div>
@@ -447,7 +457,7 @@
                         <h4>Declaration</h4>
                         <div class="language">
                           <p class="aside-title">Swift</p>
-                          <pre class="highlight swift"><code><span class="kd">public</span> <span class="k">var</span> <span class="nv">mode</span><span class="p">:</span> <span class="kt"><a href="../Enums/AnimationMode.html">AnimationMode</a></span></code></pre>
+                          <pre class="highlight swift"><code><span class="k">var</span> <span class="nv">mode</span><span class="p">:</span> <span class="kt"><a href="../Enums/AnimationMode.html">AnimationMode</a></span></code></pre>
 
                         </div>
                       </div>
@@ -477,7 +487,7 @@ This helps prevent drawing frames between pixels, causing aliasing issues.</p>
                         <h4>Declaration</h4>
                         <div class="language">
                           <p class="aside-title">Swift</p>
-                          <pre class="highlight swift"><code><span class="kd">public</span> <span class="k">var</span> <span class="nv">integralizeValues</span><span class="p">:</span> <span class="kt">Bool</span></code></pre>
+                          <pre class="highlight swift"><code><span class="k">var</span> <span class="nv">integralizeValues</span><span class="p">:</span> <span class="kt">Bool</span></code></pre>
 
                         </div>
                       </div>
@@ -488,7 +498,7 @@ This helps prevent drawing frames between pixels, causing aliasing issues.</p>
                   <div>
                     <code>
                     <a name="/s:4Wave14SpringAnimatorC6spring5value6targetACyxGAA0B0C_9ValueTypeQzSgALtcfc"></a>
-                    <a name="//apple_ref/swift/Method/init(spring:value:target:)" class="dashAnchor"></a>
+                    <a name="//apple_ref/swift/Constructor/init(spring:value:target:)" class="dashAnchor"></a>
                     <a class="token" href="#/s:4Wave14SpringAnimatorC6spring5value6targetACyxGAA0B0C_9ValueTypeQzSgALtcfc">init(spring:<wbr>value:<wbr>target:<wbr>)</a>
                     </code>
                   </div>
@@ -500,12 +510,14 @@ This helps prevent drawing frames between pixels, causing aliasing issues.</p>
                         <p>Creates a new animation with a given <code><a href="../Classes/Spring.html">Spring</a></code>, and optionally, an initial and target value.
 While <code><a href="../Classes/SpringAnimator.html#/s:4Wave14SpringAnimatorC5value9ValueTypeQzSgvp">value</a></code> and <code><a href="../Classes/SpringAnimator.html#/s:4Wave14SpringAnimatorC6target9ValueTypeQzSgvp">target</a></code> are optional in the initializer, they must be set to non-nil values before the animation can start.</p>
 
+<p>If either value is nil on an update, the animation is cancelled without a completion event.</p>
+
                       </div>
                       <div class="declaration">
                         <h4>Declaration</h4>
                         <div class="language">
                           <p class="aside-title">Swift</p>
-                          <pre class="highlight swift"><code><span class="kd">public</span> <span class="nf">init</span><span class="p">(</span><span class="nv">spring</span><span class="p">:</span> <span class="kt"><a href="../Classes/Spring.html">Spring</a></span><span class="p">,</span> <span class="nv">value</span><span class="p">:</span> <span class="kt">T</span><span class="o">.</span><span class="kt">ValueType</span><span class="p">?</span> <span class="o">=</span> <span class="kc">nil</span><span class="p">,</span> <span class="nv">target</span><span class="p">:</span> <span class="kt">T</span><span class="o">.</span><span class="kt">ValueType</span><span class="p">?</span> <span class="o">=</span> <span class="kc">nil</span><span class="p">)</span></code></pre>
+                          <pre class="highlight swift"><code><span class="nf">init</span><span class="p">(</span><span class="nv">spring</span><span class="p">:</span> <span class="kt"><a href="../Classes/Spring.html">Spring</a></span><span class="p">,</span> <span class="nv">value</span><span class="p">:</span> <span class="kt">T</span><span class="o">.</span><span class="kt">ValueType</span><span class="p">?</span> <span class="o">=</span> <span class="kc">nil</span><span class="p">,</span> <span class="nv">target</span><span class="p">:</span> <span class="kt">T</span><span class="o">.</span><span class="kt">ValueType</span><span class="p">?</span> <span class="o">=</span> <span class="kc">nil</span><span class="p">)</span></code></pre>
 
                         </div>
                       </div>
@@ -558,9 +570,9 @@ While <code><a href="../Classes/SpringAnimator.html#/s:4Wave14SpringAnimatorC5va
                 <li class="item">
                   <div>
                     <code>
-                    <a name="/s:4Wave14SpringAnimatorC5start10afterDelayySd_tF"></a>
-                    <a name="//apple_ref/swift/Method/start(afterDelay:)" class="dashAnchor"></a>
-                    <a class="token" href="#/s:4Wave14SpringAnimatorC5start10afterDelayySd_tF">start(afterDelay:<wbr>)</a>
+                    <a name="/s:4Wave14SpringAnimatorC5startyyF"></a>
+                    <a name="//apple_ref/swift/Method/start()" class="dashAnchor"></a>
+                    <a class="token" href="#/s:4Wave14SpringAnimatorC5startyyF">start()</a>
                     </code>
                   </div>
                   <div class="height-container">
@@ -568,35 +580,18 @@ While <code><a href="../Classes/SpringAnimator.html#/s:4Wave14SpringAnimatorC5va
                     <section class="section">
                       <div class="pointer"></div>
                       <div class="abstract">
-                        <p>Starts the animation (if not already running) with an optional delay.</p>
+                        <p>Starts the animation with its current <code><a href="../Classes/SpringAnimator.html#/s:4Wave14SpringAnimatorC5value9ValueTypeQzSgvp">value</a></code>, <code><a href="../Classes/SpringAnimator.html#/s:4Wave14SpringAnimatorC6target9ValueTypeQzSgvp">target</a></code>, and <code><a href="../Classes/SpringAnimator.html#/s:4Wave14SpringAnimatorC8velocity12VelocityTypeQzvp">velocity</a></code>.
+While running, <code>start()</code> publishes the current value. It restarts the clock if you
+changed the spring or position or supplied a velocity since the last update.</p>
 
                       </div>
                       <div class="declaration">
                         <h4>Declaration</h4>
                         <div class="language">
                           <p class="aside-title">Swift</p>
-                          <pre class="highlight swift"><code><span class="kd">public</span> <span class="kd">func</span> <span class="nf">start</span><span class="p">(</span><span class="n">afterDelay</span> <span class="nv">delay</span><span class="p">:</span> <span class="kt">TimeInterval</span> <span class="o">=</span> <span class="mi">0</span><span class="p">)</span></code></pre>
+                          <pre class="highlight swift"><code><span class="kd">func</span> <span class="nf">start</span><span class="p">()</span></code></pre>
 
                         </div>
-                      </div>
-                      <div>
-                        <h4>Parameters</h4>
-                        <table class="graybox">
-                          <tbody>
-                            <tr>
-                              <td>
-                                <code>
-                                <em>delay</em>
-                                </code>
-                              </td>
-                              <td>
-                                <div>
-                                  <p>The amount of time (measured in seconds) to wait before starting the animation.</p>
-                                </div>
-                              </td>
-                            </tr>
-                          </tbody>
-                        </table>
                       </div>
                     </section>
                   </div>
@@ -616,12 +611,15 @@ While <code><a href="../Classes/SpringAnimator.html#/s:4Wave14SpringAnimatorC5va
                       <div class="abstract">
                         <p>Stops the animation at the current value.</p>
 
+<p>An immediate stop clears the velocity and keeps the target. Passing <code>false</code>
+retargets a running spring to its current value and lets it settle.</p>
+
                       </div>
                       <div class="declaration">
                         <h4>Declaration</h4>
                         <div class="language">
                           <p class="aside-title">Swift</p>
-                          <pre class="highlight swift"><code><span class="kd">public</span> <span class="kd">func</span> <span class="nf">stop</span><span class="p">(</span><span class="nv">immediately</span><span class="p">:</span> <span class="kt">Bool</span> <span class="o">=</span> <span class="kc">true</span><span class="p">)</span></code></pre>
+                          <pre class="highlight swift"><code><span class="kd">func</span> <span class="nf">stop</span><span class="p">(</span><span class="nv">immediately</span><span class="p">:</span> <span class="kt">Bool</span> <span class="o">=</span> <span class="kc">true</span><span class="p">)</span></code></pre>
 
                         </div>
                       </div>
@@ -650,7 +648,7 @@ While <code><a href="../Classes/SpringAnimator.html#/s:4Wave14SpringAnimatorC5va
                         <h4>Declaration</h4>
                         <div class="language">
                           <p class="aside-title">Swift</p>
-                          <pre class="highlight swift"><code><span class="kd">public</span> <span class="k">var</span> <span class="nv">settlingTime</span><span class="p">:</span> <span class="kt">TimeInterval</span> <span class="p">{</span> <span class="k">get</span> <span class="p">}</span></code></pre>
+                          <pre class="highlight swift"><code><span class="k">var</span> <span class="nv">settlingTime</span><span class="p">:</span> <span class="kt">TimeInterval</span> <span class="p">{</span> <span class="k">get</span> <span class="p">}</span></code></pre>
 
                         </div>
                       </div>
@@ -660,9 +658,9 @@ While <code><a href="../Classes/SpringAnimator.html#/s:4Wave14SpringAnimatorC5va
                 <li class="item">
                   <div>
                     <code>
-                    <a name="/s:s23CustomStringConvertibleP11descriptionSSvp"></a>
+                    <a name="/s:4Wave14SpringAnimatorC11descriptionSSvp"></a>
                     <a name="//apple_ref/swift/Property/description" class="dashAnchor"></a>
-                    <a class="token" href="#/s:s23CustomStringConvertibleP11descriptionSSvp">description</a>
+                    <a class="token" href="#/s:4Wave14SpringAnimatorC11descriptionSSvp">description</a>
                     </code>
                   </div>
                   <div class="height-container">
@@ -670,13 +668,36 @@ While <code><a href="../Classes/SpringAnimator.html#/s:4Wave14SpringAnimatorC5va
                     <section class="section">
                       <div class="pointer"></div>
                       <div class="abstract">
-                        
+                        <p>A textual representation of this instance.</p>
+
+<p>Calling this property directly is discouraged. Instead, convert an
+instance of any type to a string by using the <code>String(describing:)</code>
+initializer. This initializer works with any type, and uses the custom
+<code>description</code> property for types that conform to
+<code>CustomStringConvertible</code>:</p>
+<pre class="highlight swift"><code><span class="kd">struct</span> <span class="kt">Point</span><span class="p">:</span> <span class="kt">CustomStringConvertible</span> <span class="p">{</span>
+    <span class="k">let</span> <span class="nv">x</span><span class="p">:</span> <span class="kt">Int</span><span class="p">,</span> <span class="nv">y</span><span class="p">:</span> <span class="kt">Int</span>
+
+    <span class="k">var</span> <span class="nv">description</span><span class="p">:</span> <span class="kt">String</span> <span class="p">{</span>
+        <span class="k">return</span> <span class="s">"(</span><span class="se">\(</span><span class="n">x</span><span class="se">)</span><span class="s">, </span><span class="se">\(</span><span class="n">y</span><span class="se">)</span><span class="s">)"</span>
+    <span class="p">}</span>
+<span class="p">}</span>
+
+<span class="k">let</span> <span class="nv">p</span> <span class="o">=</span> <span class="kt">Point</span><span class="p">(</span><span class="nv">x</span><span class="p">:</span> <span class="mi">21</span><span class="p">,</span> <span class="nv">y</span><span class="p">:</span> <span class="mi">30</span><span class="p">)</span>
+<span class="k">let</span> <span class="nv">s</span> <span class="o">=</span> <span class="kt">String</span><span class="p">(</span><span class="nv">describing</span><span class="p">:</span> <span class="n">p</span><span class="p">)</span>
+<span class="nf">print</span><span class="p">(</span><span class="n">s</span><span class="p">)</span>
+<span class="c1">// Prints "(21, 30)"</span>
+</code></pre>
+
+<p>The conversion of <code>p</code> to a string in the assignment to <code>s</code> uses the
+<code>Point</code> type&rsquo;s <code>description</code> property.</p>
+
                       </div>
                       <div class="declaration">
                         <h4>Declaration</h4>
                         <div class="language">
                           <p class="aside-title">Swift</p>
-                          <pre class="highlight swift"><code><span class="kd">public</span> <span class="k">var</span> <span class="nv">description</span><span class="p">:</span> <span class="kt">String</span> <span class="p">{</span> <span class="k">get</span> <span class="p">}</span></code></pre>
+                          <pre class="highlight swift"><code><span class="k">var</span> <span class="nv">description</span><span class="p">:</span> <span class="kt">String</span> <span class="p">{</span> <span class="k">get</span> <span class="p">}</span></code></pre>
 
                         </div>
                       </div>
@@ -691,7 +712,7 @@ While <code><a href="../Classes/SpringAnimator.html#/s:4Wave14SpringAnimatorC5va
       </article>
     </div>
     <section class="footer">
-      <p>&copy; 2022 <a class="link" href="https://github.com/jtrivedi" target="_blank" rel="external noopener">Janum Trivedi</a>. All rights reserved. (Last updated: 2022-11-14)</p>
+      <p>&copy; 2026 <a class="link" href="https://github.com/jtrivedi" target="_blank" rel="external noopener">Janum Trivedi</a>. All rights reserved. (Last updated: 2026-12-24)</p>
       <p>Generated by <a class="link" href="https://github.com/realm/jazzy" target="_blank" rel="external noopener">jazzy ♪♫ v0.14.2</a>, a <a class="link" href="https://realm.io" target="_blank" rel="external noopener">Realm</a> project.</p>
     </section>
   </body>

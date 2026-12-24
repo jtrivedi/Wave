@@ -10,7 +10,7 @@ Wave has no external dependencies, and can be easily dropped into existing UIKit
 
 The core feature of Wave is that all animations are _re-targetable_, meaning that you can change an animation’s destination value in-flight, and the animation will gracefully _redirect_ to that new value.
 
-- [Understanding Retargeting](#features)
+- [Understanding Retargeting](#understanding-retargeting)
 - [Installation](#installation)
 - [Documentation](#documentation)
 - [Getting Started](#getting-started)
@@ -31,15 +31,21 @@ At its core, [retargeting](https://developer.apple.com/videos/play/wwdc2018/803/
 
 ### Installation
 
-Add Wave to your app's `Package.swift` file, or selecting `File -> Add Packages` in Xcode:
+In Xcode, choose **File → Add Package Dependencies** and paste the URL below.
+
+```text
+https://github.com/jtrivedi/Wave
+```
+
+In `Package.swift`, add Wave to your package’s `dependencies` array.
 
 ```swift
-.package(url: "https://github.com/jtrivedi/Wave")
+.package(url: "https://github.com/jtrivedi/Wave", from: "0.3.4")
 ```
 
 If you clone the repo, you can run the sample app, which contains a few interactive demos to understand what Wave provides.
 
-Note: To enable high frame-rate animations on ProMotion devices (i.e. 120 fps animation), you'll need to add a key/value pair in your `Info.plist`. Set the key `CADisableMinimumFrameDuration` to `true`. Without this entry, animations will be capped at 60 fps.
+To enable ProMotion animations at up to 120 Hz on supported iPhones, set `CADisableMinimumFrameDurationOnPhone` to `true` in your app’s `Info.plist`.
 
 ### Documentation
 
@@ -77,6 +83,8 @@ if panGestureRecognizer.state == .ended {
 ```
 
 Note that at _any_ time, you can _retarget_ the view’s `center` property to somewhere else, and it’ll gracefully animate.
+
+Outside a block, writing to `view.animator.center` updates the view immediately. A running spring continues on the next frame. To stop it at the new position, make the same assignment inside a `.nonAnimated` block.
 
 ##### Supported Animatable Properties
 
@@ -124,9 +132,9 @@ positionAnimator.start()
 
 ##### Completion Blocks
 
-Both the block-based and property-based APIs support completion blocks. If an animation completes fully, the completion block’s `finished` flag will be true.
+A `Wave.animate` completion runs once for the whole block. `finished` is true when all its properties finish. A retarget sets `retargeted` to true instead. If an animated view or layer is deallocated before its animation finishes, both flags are false. The remaining animations continue.
 
-However, if an animation’s target was changed in-flight (“retargeted”), `finished` will be false, while `retargeted` will be true.
+A standalone `SpringAnimator` reports `.finished(at:)` and `.retargeted(from:to:)` events.
 
 ```swift
 Wave.animate(withSpring: Spring.defaultAnimated) {

@@ -8,6 +8,9 @@
 import CoreGraphics
 import QuartzCore
 
+/// An unambiguous name for Wave's `Spring` when importing SwiftUI.
+public typealias WaveSpring = Spring
+
 /**
  `Spring` determines the timing curve and settling duration of an animation.
  
@@ -122,7 +125,10 @@ public class Spring: Equatable {
     // MARK: - Equatable
 
     public static func == (lhs: Spring, rhs: Spring) -> Bool {
-        lhs.dampingRatio == rhs.dampingRatio && lhs.response == rhs.response && lhs.mass == rhs.mass
+        // The response initializer softens high damping. Two springs with the
+        // same nominal inputs can therefore have different equations of motion.
+        lhs.dampingRatio == rhs.dampingRatio && lhs.response == rhs.response &&
+            lhs.mass == rhs.mass && lhs.dampingCoefficient == rhs.dampingCoefficient
     }
 
     static func stiffness(response: CGFloat, mass: CGFloat) -> CGFloat {
@@ -130,11 +136,11 @@ public class Spring: Equatable {
     }
 
     static func response(stiffness: CGFloat, mass: CGFloat) -> CGFloat {
-        (2.0 * .pi) / sqrt(stiffness * mass)
+        (2.0 * .pi) / undampedNaturalFrequency(stiffness: stiffness, mass: mass)
     }
 
     static func dampingCoefficient(dampingRatio: CGFloat, response: CGFloat, mass: CGFloat) -> CGFloat {
-        4.0 * .pi * dampingRatio * mass / response
+        dampingRatio == 0 ? 0 : 4.0 * .pi * dampingRatio * mass / response
     }
 
     static let logOfSettlingPercentage = log(Spring.DefaultSettlingPercentage)

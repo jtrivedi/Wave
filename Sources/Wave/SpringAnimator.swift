@@ -32,29 +32,29 @@ public class SpringAnimator<T: SpringInterpolatable>: AnimatorProviding {
     /**
      The execution state of the animation (`inactive`, `running`, or `ended`).
      */
-    public private(set) var state: AnimatorState = .inactive {
-        didSet {
-            switch (oldValue, state) {
-            case (.inactive, .running):
-                self.startTime = CACurrentMediaTime()
-
-            default:
-                break
-            }
-        }
-    }
+    public internal(set) var state: AnimatorState = .inactive
 
     /**
      The spring model that determines the animation's motion.
      */
-    public var spring: Spring
+    public var spring: Spring {
+        didSet {
+            if spring != oldValue { hasPendingEdits = true }
+        }
+    }
 
     /**
      The _current_ value of the animation. This value will change as the animation executes.
      
      `value` needs to be set to a non-nil value before the animation can start.
      */
-    public var value: T.ValueType?
+    public var value: T.ValueType? {
+        get { currentValue }
+        set {
+            if newValue != currentValue { hasPendingEdits = true }
+            currentValue = newValue
+        }
+    }
 
     /**
      The current target value of the animation.
@@ -63,20 +63,9 @@ public class SpringAnimator<T: SpringInterpolatable>: AnimatorProviding {
      */
     public var target: T.ValueType? {
         didSet {
-            guard let oldValue = oldValue, let newValue = target else {
-                return
-            }
-
-            if oldValue == newValue {
-                return
-            }
-
-            if state == .running {
-                self.startTime = CACurrentMediaTime()
-
-                let event = Event.retargeted(from: oldValue, to: newValue)
-                completion?(event)
-            }
+            guard state == .running, let old = oldValue, let new = target, old != new else { return }
+            beginRun()
+            notify(.retargeted(from: old, to: new))
         }
     }
 
@@ -85,7 +74,14 @@ public class SpringAnimator<T: SpringInterpolatable>: AnimatorProviding {
      
      If animating a view's `center` or `frame` with a gesture, you may want to set `velocity` to the gesture's final velocity on touch-up.
      */
-    public var velocity: T.VelocityType
+    public var velocity: T.VelocityType {
+        get { currentVelocity }
+        set {
+            // Supplying a velocity, including zero, is an explicit handoff.
+            hasPendingEdits = true
+            currentVelocity = newValue
+        }
+    }
 
     /**
      The callback block to call when the animation's `value` changes as it executes. Use the `currentValue` to drive your application's animations.
@@ -94,6 +90,9 @@ public class SpringAnimator<T: SpringInterpolatable>: AnimatorProviding {
 
     /**
      The completion block to call when the animation either finishes, or "re-targets" to a new target value.
+
+     Wave disables implicit Core Animation actions during both `valueChanged` and `completion`.
+     During `.finished`, the animator is `.ended` with zero velocity and can be restarted.
      */
     public var completion: ((_ event: Event) -> Void)?
 
@@ -110,65 +109,138 @@ public class SpringAnimator<T: SpringInterpolatable>: AnimatorProviding {
      */
     public var integralizeValues: Bool = false
 
-    /**
-     A unique identifier that associates an animation with an grouped animation block.
-     */
-    var groupUUID: UUID?
+    // Only client edits since the last frame renew the clock on start().
+    private var currentValue: T.ValueType?
+    private var currentVelocity: T.VelocityType
+    private var hasPendingEdits = false
 
-    var startTime: TimeInterval?
+    private var removeFromOwner: (() -> Void)?
+    private var group: AnimationController.AnimationGroup?
+
+    // Settlement and motion use the same elapsed time, even if the display skips a refresh.
+    var runningTime: TimeInterval?
+    private var previousFrameTarget: TimeInterval?
+    private(set) var runID: UInt64 = 0
+    private(set) var startID: UInt64 = 0
+
+    #if os(macOS)
+    // Core Video samples frames on another thread. Use the same monotonic clock
+    // for eligibility, leaving presentation timestamps to drive the simulation.
+    var waitingForFirstFrameSince: DispatchTime?
+    private(set) var runStartedAt = DispatchTime(uptimeNanoseconds: 0)
+    #endif
+
+    private func beginRun() {
+        #if os(macOS)
+        runStartedAt = .now()
+        if state != .running { waitingForFirstFrameSince = runStartedAt }
+        #endif
+        runID &+= 1
+        // A retarget restarts the clock but keeps its place in the current display tick.
+        if state != .running {
+            state = .running
+            startID = runID
+        }
+        runningTime = 0
+        previousFrameTarget = nil
+        hasPendingEdits = false
+    }
 
     /**
      Creates a new animation with a given `Spring`, and optionally, an initial and target value.
      While `value` and `target` are optional in the initializer, they must be set to non-nil values before the animation can start.
      
+     If either value is nil on an update, the animation is cancelled without a completion event.
+
      - parameter spring: The spring model that determines the animation's motion.
      - parameter value: The initial, starting value of the animation.
      - parameter target: The target value of the animation.
      */
     public init(spring: Spring, value: T.ValueType? = nil, target: T.ValueType? = nil) {
-        self.value = value
+        self.currentValue = value
         self.target = target
-        self.velocity = T.VelocityType.zero
+        self.currentVelocity = .zero
 
         self.spring = spring
     }
 
     /**
-     Starts the animation (if not already running) with an optional delay.
-     
-     - parameter delay: The amount of time (measured in seconds) to wait before starting the animation.
+     Starts the animation with its current `value`, `target`, and `velocity`.
+     While running, `start()` publishes the current value. It restarts the clock if you
+     changed the spring or position or supplied a velocity since the last update.
      */
-    public func start(afterDelay delay: TimeInterval = 0) {
+    public func start() {
         precondition(value != nil, "Animation must have a non-nil `value` before starting.")
         precondition(target != nil, "Animation must have a non-nil `target` before starting.")
-        precondition(delay >= 0, "`delay` must be greater or equal to zero.")
+        start(displayedValue: nil)
+    }
 
-        let start = {
-            AnimationController.shared.runPropertyAnimation(self)
-        }
+    func start(displayedValue: T.ValueType?) {
+        if state != .running || hasPendingEdits { beginRun() }
 
-        if delay == .zero {
-            start()
-        } else {
-            DispatchQueue.main.asyncAfter(deadline: .now() + delay) {
-                start()
+        // Geometry setters can skip the initial write when the value is already on screen.
+        let controller = AnimationController.shared
+        if displayedValue != value || integralizeValues || mode == .nonAnimated ||
+            spring.response == 0 || (runningTime ?? 0) >= settlingTime {
+            controller.withoutImplicitAnimations {
+                updateAnimation(dt: .zero)
             }
         }
+
+        // The initial callback can stop this run or start another one.
+        controller.updateAnimationList(for: self)
     }
 
     /**
      Stops the animation at the current value.
+
+     An immediate stop clears the velocity and keeps the target. Passing `false`
+     retargets a running spring to its current value and lets it settle.
      */
     public func stop(immediately: Bool = true) {
+        guard state == .running else { return }
         if immediately {
-            self.state = .ended
-
-            if let value = value, let completion = completion {
-                completion(.finished(at: value))
-            }
+            finish(at: value)
         } else {
             self.target = self.value
         }
+    }
+
+    private func notify(_ event: Event) {
+        guard let completion = completion else { return }
+        // Retargets and explicit stops can happen outside a display update.
+        AnimationController.shared.withoutImplicitAnimations {
+            completion(event)
+        }
+    }
+
+    private func finish(at value: T.ValueType?) {
+        guard state == .running else { return }
+
+        // The completion can start the next run synchronously. Finish this one first.
+        runningTime = nil
+        currentVelocity = .zero
+        state = .ended
+
+        let finishedGroup = group
+        group = nil
+        removeFromOwner?()
+        if let value = value {
+            notify(.finished(at: value))
+        }
+        finishedGroup?.finish(id)
+    }
+
+    // A missing input or owner cancels the run without a .finished event.
+    func cancel() {
+        runningTime = nil
+        currentVelocity = .zero
+        state = .inactive
+
+        let cancelledGroup = group
+        group = nil
+        removeFromOwner?()
+        cancelledGroup?.cancel()
     }
 
     /**
@@ -180,69 +252,103 @@ public class SpringAnimator<T: SpringInterpolatable>: AnimatorProviding {
         spring.settlingDuration
     }
 
-    func configure(withSettings settings: AnimationController.AnimationParameters) {
-        self.groupUUID = settings.groupUUID
-        self.mode = settings.mode
-        self.spring = settings.spring
-    }
+    // The controller can keep a spring alive longer than its view or layer.
+    func setPropertyCallbacks<Owner: AnyObject>(
+        for owner: Owner,
+        update: @escaping (Owner, T.ValueType) -> Void,
+        onFinish: @escaping (Owner) -> Void
+    ) {
+        valueChanged = { [weak owner, weak self] value in
+            guard let owner = owner else {
+                self?.cancel()
+                return
+            }
+            update(owner, value)
+        }
 
-    var runningTime: TimeInterval? {
-        if let startTime = startTime {
-            return (CACurrentMediaTime() - startTime)
-        } else {
-            return nil
+        // Retargeting keeps the same spring in the owner's dictionary.
+        removeFromOwner = { [weak owner] in
+            if let owner = owner { onFinish(owner) }
         }
     }
 
-    func reset() {
-        self.startTime = nil
-        self.velocity = .zero
-        self.state = .inactive
-    }
-
-    func updateAnimation(dt: TimeInterval) {
-        guard let value = value, let target = target else {
-            // Can't start an animation without a value and target
-            self.state = .inactive
+    func animate(
+        to target: T.ValueType,
+        with settings: AnimationController.AnimationParameters,
+        velocity: T.VelocityType? = nil,
+        displayedValue: T.ValueType? = nil
+    ) {
+        // A repeated animated write leaves the original run and its completion alone.
+        if state == .running, self.target == target, settings.mode == .animated,
+           spring == settings.spring, velocity == nil {
             return
         }
 
-        self.state = .running
+        if group !== settings.group {
+            group?.retarget()
+            group = settings.group
+            group?.add(id)
+        }
+        self.mode = settings.mode
+        self.spring = settings.spring
+        if let velocity = velocity {
+            self.velocity = velocity
+        }
+        self.target = target
+        start(displayedValue: displayedValue)
+    }
 
-        guard let runningTime = runningTime else {
-            fatalError("Found a nil `runningTime` even though the animation's state is \(state)")
+    // The first frame uses the display interval. Later frames include any missed refreshes.
+    private func frameDuration(dt: TimeInterval, frameTarget: TimeInterval?) -> TimeInterval? {
+        guard dt.isFinite, dt >= 0 else { return nil }
+        if dt == 0 { return frameTarget == nil ? 0 : nil }
+
+        var elapsed = dt
+        if let target = frameTarget {
+            guard target.isFinite, target != previousFrameTarget else { return nil }
+            if let previous = previousFrameTarget, target > previous {
+                elapsed = target - previous
+            }
+        }
+        previousFrameTarget = frameTarget
+        return min(elapsed, 0.25) // Bound the work after a long suspension.
+    }
+
+    func updateAnimation(dt: TimeInterval, frameTarget: TimeInterval? = nil) {
+        guard var position = value, let target = target else {
+            cancel()
+            return
         }
 
-        let newValue: T.ValueType
-        let newVelocity: T.VelocityType
+        if state != .running { beginRun() }
+        let animated = mode == .animated && spring.response > 0
+        if animated {
+            guard let elapsed = frameDuration(dt: dt, frameTarget: frameTarget) else { return }
+            runningTime? += elapsed
 
-        let isAnimated = spring.response > .zero && mode != .nonAnimated
-
-        if isAnimated {
-            (newValue, newVelocity) = T.updateValue(spring: spring, value: value, target: target, velocity: velocity, dt: dt)
+            // Count whole steps plus any remainder, ignoring timestamp rounding.
+            let interval = clip(value: dt, lower: 1.0 / 120, upper: 1.0 / 60)
+            let steps = max(1, Int(ceil(elapsed / interval - 1e-6)))
+            var speed = velocity
+            for index in 0..<steps {
+                let step = index == steps - 1 ? elapsed - Double(index) * interval : interval
+                (position, speed) = T.updateValue(spring: spring, value: position, target: target, velocity: speed, dt: step)
+            }
+            currentVelocity = speed
         } else {
-            newValue = target
-            newVelocity = T.VelocityType.zero
+            currentVelocity = .zero
         }
 
-        self.value = newValue
-        self.velocity = newVelocity
+        let finished = !animated || (runningTime ?? 0) >= settlingTime
+        let result = finished ? target : position
+        currentValue = result
+        hasPendingEdits = false
 
-        let animationFinished = (runningTime >= settlingTime) || !isAnimated
-
-        if animationFinished {
-            self.value = target
-        }
-
-        if let value = self.value {
-            let callbackValue = integralizeValues ? value.scaledIntegral : value
-            valueChanged?(callbackValue)
-        }
-
-        if animationFinished {
-            // If an animation finishes on its own, call the completion handler with value `target`.
-            completion?(.finished(at: target))
-            self.state = .ended
+        // A callback can restart or retarget the spring before this frame returns.
+        let frameRunID = runID
+        valueChanged?(integralizeValues ? result.scaledIntegral : result)
+        if finished, runID == frameRunID, self.target == target {
+            finish(at: target)
         }
     }
 }
@@ -252,7 +358,7 @@ extension SpringAnimator: CustomStringConvertible {
 """
 SpringAnimator<\(T.self)>(
     uuid: \(id)
-    groupUUID: \(String(describing: groupUUID))
+    groupUUID: \(String(describing: group?.id))
 
     state: \(state)
 

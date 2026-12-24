@@ -21,100 +21,188 @@ internal class AnimationController {
 
     static let shared = AnimationController()
 
-    private lazy var displayLinkProvider: DisplayLinkProvider = {
-        DisplayLinkProvider { [weak self] dt in
-            guard let strongSelf = self else { return }
+    lazy var displayLinkProvider: DisplayLinkProviding = DisplayLinkProvider { [weak self] dt, frameTarget, capturedAt in
+        self?.updateAnimations(dt: dt, frameTarget: frameTarget, capturedAt: capturedAt)
+    }
 
-            CATransaction.begin()
-            CATransaction.setDisableActions(true)
+    func updateAnimations(dt: TimeInterval, frameTarget: TimeInterval? = nil, capturedAt: DispatchTime? = nil) {
+        // Skip a peer that stopped and restarted during this tick. A retargeted
+        // peer still needs its step, even if another spring drives it every frame.
+        #if os(macOS)
+        // Check a new start once, before a callback can retarget a peer.
+        let frameAnimations = animations.values.compactMap { animation -> (AnimatorProviding, UInt64)? in
+            if animation.state == .running, let capturedAt = capturedAt, let start = animation.waitingForFirstFrameSince {
+                guard capturedAt >= start else { return nil }
+                animation.waitingForFirstFrameSince = nil
+                guard capturedAt >= animation.runStartedAt else { return nil }
+            }
+            return (animation, animation.startID)
+        }
+        #else
+        let frameAnimations = animations.values.map { ($0, $0.startID) }
+        #endif
 
-            for animation in strongSelf.animations.values {
-                if animation.state == .ended {
-                    animation.reset()
-                    strongSelf.animations.removeValue(forKey: animation.id)
-                } else {
-                    animation.updateAnimation(dt: dt)
+        // The outer transaction batches all the layer changes into one commit.
+        // A nested transaction keeps a callback's settings local to its animator.
+        withoutImplicitAnimations {
+            for (animation, startID) in frameAnimations where animation.state == .running && animation.startID == startID {
+                var target = frameTarget
+                #if os(macOS)
+                // A moving spring still gets one step after a retarget. Discard the
+                // old timestamp so the next frame cannot count time before the edit.
+                if let capturedAt = capturedAt, capturedAt < animation.runStartedAt { target = nil }
+                #endif
+                withoutImplicitAnimations {
+                    animation.updateAnimation(dt: dt, frameTarget: target)
                 }
             }
-
-            CATransaction.commit()
-
-            if strongSelf.animations.isEmpty {
-                strongSelf.displayLinkProvider.stop()
-            }
         }
-    }()
+
+        // A later callback can restart an earlier animator or stop one that already ticked.
+        for (animation, _) in frameAnimations where animation.state != .running {
+            removeAnimation(animation)
+        }
+        updateDisplayLink()
+    }
 
     private var animations: [UUID: AnimatorProviding] = [:]
 
-    private var animationSettingsStack = SettingsStack()
+    var scheduledAnimationCount: Int { animations.count }
+
+    private var settingsStack: [AnimationParameters] = []
 
     typealias CompletionBlock = ((_ finished: Bool, _ retargeted: Bool) -> Void)
-    private var groupAnimationCompletionBlocks: [UUID: CompletionBlock] = [:]
+
+    private var deferredCompletions: [() -> Void] = []
 
     var currentAnimationParameters: AnimationParameters? {
-        animationSettingsStack.currentSettings
+        settingsStack.last
     }
 
-    func runAnimationBlock(
-        settings: AnimationParameters,
-        animations: (() -> Void),
-        completion: ((_ finished: Bool, _ retargeted: Bool) -> Void)? = nil) {
-            // Register the handler
-            groupAnimationCompletionBlocks[settings.groupUUID] = completion
-
-            animationSettingsStack.push(settings: settings)
-            animations()
-            animationSettingsStack.pop()
+    // Batch changes in the caller's transaction even in a loop of top-level writes.
+    // Each property or block still gets its own isolated action policy.
+    func applyChanges(_ changes: () -> Void) {
+        precondition(Thread.isMainThread)
+        CATransaction.setDisableActions(CATransaction.disableActions())
+        withoutImplicitAnimations(changes)
     }
 
-    func runPropertyAnimation(_ animation: AnimatorProviding) {
+    func runAnimationBlock(settings: AnimationParameters, animations: () -> Void) {
+        settingsStack.append(settings)
+        applyChanges(animations)
+        settings.group?.close()
+        settingsStack.removeLast()
+
+        // A completion may start its own block. Detach this batch before running client code.
+        if currentAnimationParameters == nil, !deferredCompletions.isEmpty {
+            let callbacks = deferredCompletions
+            deferredCompletions = []
+            for callback in callbacks {
+                withoutImplicitAnimations(callback)
+            }
+        }
+    }
+
+    func updateAnimationList(for animation: AnimatorProviding) {
+        if animation.state == .running {
+            animations[animation.id] = animation
+        } else {
+            removeAnimation(animation)
+        }
+        updateDisplayLink()
+    }
+
+    private func removeAnimation(_ animation: AnimatorProviding) {
+        animations.removeValue(forKey: animation.id)
+        // A completion may already have set the next run's velocity.
+        animation.state = .inactive
+    }
+
+    private func updateDisplayLink() {
         if animations.isEmpty {
+            if displayLinkProvider.isRunning { displayLinkProvider.stop() }
+        } else if !displayLinkProvider.isRunning {
             displayLinkProvider.start()
         }
-
-        animations[animation.id] = animation
-
-        animation.updateAnimation(dt: .zero)
     }
 
-    internal func executeHandler(uuid: UUID?, finished: Bool, retargeted: Bool) {
-        guard let uuid = uuid, let block = groupAnimationCompletionBlocks[uuid] else {
-            return
+    func withoutImplicitAnimations(_ updates: () -> Void) {
+        // A caller may already have disabled actions. Keep its other transaction settings isolated.
+        CATransaction.begin()
+        CATransaction.setDisableActions(true)
+        defer { CATransaction.commit() }
+        updates()
+    }
+
+    private func deliver(_ block: @escaping CompletionBlock, result: AnimationGroup.Result) {
+        if currentAnimationParameters != nil {
+            // Do not inherit a partially applied block or any enclosing block's settings.
+            deferredCompletions.append { block(result == .finished, result == .retargeted) }
+        } else {
+            withoutImplicitAnimations {
+                block(result == .finished, result == .retargeted)
+            }
         }
-
-        block(finished, retargeted)
-
-        groupAnimationCompletionBlocks.removeValue(forKey: uuid)
     }
-
 }
 
 extension AnimationController {
-
     struct AnimationParameters {
-        let groupUUID: UUID
+        let group: AnimationGroup?
         let spring: Spring
         let mode: AnimationMode
-        let delay: CGFloat
         let gestureVelocity: CGPoint?
-
-        let completion: ((_ finished: Bool, _ retargeted: Bool) -> Void)?
     }
 
-    private class SettingsStack {
-        private var stack: [AnimationParameters] = []
-
-        var currentSettings: AnimationParameters? {
-            stack.last
+    // Only blocks with a completion need to track their participating animators.
+    final class AnimationGroup {
+        enum Result {
+            case finished, retargeted, cancelled
         }
 
-        func push(settings: AnimationParameters) {
-            stack.append(settings)
+        let id = UUID()
+        private var completion: CompletionBlock?
+        private var pending = Set<UUID>()
+        private var isClosed = false
+
+        init(completion: @escaping CompletionBlock) {
+            self.completion = completion
         }
 
-        func pop() {
-            stack.removeLast()
+        func add(_ id: UUID) {
+            pending.insert(id)
+        }
+
+        func finish(_ id: UUID) {
+            pending.remove(id)
+            finishIfReady()
+        }
+
+        func close() {
+            isClosed = true
+            finishIfReady()
+        }
+
+        private func finishIfReady() {
+            // Immediate writes and empty blocks both leave no outstanding work.
+            if isClosed && pending.isEmpty {
+                resolve(.finished)
+            }
+        }
+
+        func retarget() {
+            resolve(.retargeted)
+        }
+
+        func cancel() {
+            resolve(.cancelled)
+        }
+
+        private func resolve(_ result: Result) {
+            guard let block = completion else { return }
+            // Consume the handler before calling client code, which may start another group.
+            completion = nil
+            AnimationController.shared.deliver(block, result: result)
         }
     }
 }

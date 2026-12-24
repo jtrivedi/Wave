@@ -23,7 +23,7 @@
         <a class="header-link" href="../index.html">
           Wave
         </a>
-         (100% documented)
+         (80% documented)
       </p>
     
       <div class="header-col--secondary">
@@ -36,7 +36,7 @@
     </header>
 
     <p class="breadcrumbs">
-      <a class="breadcrumb" href="../index.html"> Reference</a>
+      <a class="breadcrumb" href="../index.html">Wave Reference</a>
       <img class="carat" src="../img/carat.png" alt=""/>
       Wave Class Reference
     </p>
@@ -44,6 +44,14 @@
     <div class="content-wrapper">
       <nav class="navigation">
         <ul class="nav-groups">
+          <li class="nav-group-name">
+            <a class="nav-group-name-link" href="../Guides.html">Guides</a>
+            <ul class="nav-group-tasks">
+              <li class="nav-group-task">
+                <a class="nav-group-task-link" href="../documentation.html">Documentation</a>
+              </li>
+            </ul>
+          </li>
           <li class="nav-group-name">
             <a class="nav-group-name-link" href="../Classes.html">Classes</a>
             <ul class="nav-group-tasks">
@@ -97,13 +105,10 @@
                 <a class="nav-group-task-link" href="../Extensions/CGSize.html">CGSize</a>
               </li>
               <li class="nav-group-task">
-                <a class="nav-group-task-link" href="../Extensions.html#/s:4Wave14RGBAComponentsV">RGBAComponents</a>
+                <a class="nav-group-task-link" href="../Extensions/UIColor.html">UIColor</a>
               </li>
               <li class="nav-group-task">
                 <a class="nav-group-task-link" href="../Extensions/UIView.html">UIView</a>
-              </li>
-              <li class="nav-group-task">
-                <a class="nav-group-task-link" href="../Extensions/WaveColor.html">WaveColor</a>
               </li>
             </ul>
           </li>
@@ -123,13 +128,13 @@
                 <a class="nav-group-task-link" href="../Functions.html#/s:4Wave8mapRange5value5inMin0E3Max03outF00hG04clipxx_xxxxSbtSFRzlF">mapRange(value:inMin:inMax:outMin:outMax:clip:)</a>
               </li>
               <li class="nav-group-task">
-                <a class="nav-group-task-link" href="../Functions.html#/s:4Wave7project5point8velocity16decelerationRateSo7CGPointVAG_AG12CoreGraphics7CGFloatVtF">project(point:velocity:decelerationRate:)</a>
+                <a class="nav-group-task-link" href="../Functions.html#/s:4Wave7project5point8velocity16decelerationRateSo7CGPointVAG_AG14CoreFoundation7CGFloatVtF">project(point:velocity:decelerationRate:)</a>
               </li>
               <li class="nav-group-task">
-                <a class="nav-group-task-link" href="../Functions.html#/s:4Wave7project5value8velocity16decelerationRate12CoreGraphics7CGFloatVAH_A2HtF">project(value:velocity:decelerationRate:)</a>
+                <a class="nav-group-task-link" href="../Functions.html#/s:4Wave7project5value8velocity16decelerationRate14CoreFoundation7CGFloatVAH_A2HtF">project(value:velocity:decelerationRate:)</a>
               </li>
               <li class="nav-group-task">
-                <a class="nav-group-task-link" href="../Functions.html#/s:4Wave10rubberband5value5range8interval1c12CoreGraphics7CGFloatVAI_SNyAIGA2ItF">rubberband(value:range:interval:c:)</a>
+                <a class="nav-group-task-link" href="../Functions.html#/s:4Wave10rubberband5value5range8interval1c14CoreFoundation7CGFloatVAI_SNyAIGA2ItF">rubberband(value:range:interval:c:)</a>
               </li>
             </ul>
           </li>
@@ -148,10 +153,10 @@
             <a class="nav-group-name-link" href="../Typealiases.html">Type Aliases</a>
             <ul class="nav-group-tasks">
               <li class="nav-group-task">
-                <a class="nav-group-task-link" href="../Typealiases.html#/WaveColor">WaveColor</a>
+                <a class="nav-group-task-link" href="../Typealiases.html#/s:4Wave0A5Colora">WaveColor</a>
               </li>
               <li class="nav-group-task">
-                <a class="nav-group-task-link" href="../Typealiases.html#/s:4Wave0A5Colora">WaveColor</a>
+                <a class="nav-group-task-link" href="../Typealiases.html#/s:4Wave0A6Springa">WaveSpring</a>
               </li>
             </ul>
           </li>
@@ -165,33 +170,25 @@
               <div class="declaration">
                 <div class="language">
                   
-                  <pre class="highlight swift"><code><span class="kd">public</span> <span class="kd">class</span> <span class="kt">Wave</span></code></pre>
+                  <pre class="highlight swift"><code><span class="kd">class</span> <span class="kt">Wave</span></code></pre>
 
                 </div>
               </div>
-            
+            <p>Animates supported view and layer properties on the main thread.</p>
+
           </div>
         </section>
 
         <section class="section">
           <div class="section-content">
             <div class="task-group">
-              <div class="task-name-container">
-                <a name="/Block-Based%20Animation"></a>
-                <a name="//apple_ref/swift/Section/Block-Based Animation" class="dashAnchor"></a>
-                <div class="section-name-container">
-                  <a class="section-name-link" href="#/Block-Based%20Animation"></a>
-                  <h3 class="section-name"><span>Block-Based Animation</span>
-</h3>
-                </div>
-              </div>
               <ul class="item-container">
                 <li class="item">
                   <div>
                     <code>
-                    <a name="/s:4WaveAAC7animate10withSpring4mode5delay15gestureVelocity10animations10completionyAA0D0C_AA13AnimationModeOSdSo7CGPointVSgyyXEySb_SbtcSgtFZ"></a>
-                    <a name="//apple_ref/swift/Method/animate(withSpring:mode:delay:gestureVelocity:animations:completion:)" class="dashAnchor"></a>
-                    <a class="token" href="#/s:4WaveAAC7animate10withSpring4mode5delay15gestureVelocity10animations10completionyAA0D0C_AA13AnimationModeOSdSo7CGPointVSgyyXEySb_SbtcSgtFZ">animate(withSpring:<wbr>mode:<wbr>delay:<wbr>gestureVelocity:<wbr>animations:<wbr>completion:<wbr>)</a>
+                    <a name="/s:4WaveAAC7animate10withSpring4mode15gestureVelocity10animations10completionyAA0D0C_AA13AnimationModeOSo7CGPointVSgyyXEySb_SbtcSgtFZ"></a>
+                    <a name="//apple_ref/swift/Method/animate(withSpring:mode:gestureVelocity:animations:completion:)" class="dashAnchor"></a>
+                    <a class="token" href="#/s:4WaveAAC7animate10withSpring4mode15gestureVelocity10animations10completionyAA0D0C_AA13AnimationModeOSo7CGPointVSgyyXEySb_SbtcSgtFZ">animate(withSpring:<wbr>mode:<wbr>gestureVelocity:<wbr>animations:<wbr>completion:<wbr>)</a>
                     </code>
                   </div>
                   <div class="height-container">
@@ -205,12 +202,12 @@
 
 <p>For a full list of the various <code>UIView</code> and <code>CALayer</code> animatable properties that Wave supports, see <code><a href="../Classes/ViewAnimator.html">ViewAnimator</a></code> and <code><a href="../Classes/LayerAnimator.html">LayerAnimator</a></code>.</p>
 
-<p><strong>Example Usage:</strong></p>
+<p>Wave disables implicit Core Animation actions in both the animations and completion blocks.</p>
 <pre class="highlight swift"><code><span class="k">let</span> <span class="nv">box</span> <span class="o">=</span> <span class="kt">UIView</span><span class="p">(</span><span class="nv">frame</span><span class="p">:</span> <span class="kt">CGRect</span><span class="p">(</span><span class="nv">x</span><span class="p">:</span> <span class="mi">0</span><span class="p">,</span> <span class="nv">y</span><span class="p">:</span> <span class="mi">0</span><span class="p">,</span> <span class="nv">width</span><span class="p">:</span> <span class="mi">50</span><span class="p">,</span> <span class="nv">height</span><span class="p">:</span> <span class="mi">50</span><span class="p">))</span>
 <span class="n">view</span><span class="o">.</span><span class="nf">addSubview</span><span class="p">(</span><span class="n">box</span><span class="p">)</span>
-<span class="n">box</span><span class="o">.</span><span class="n">backgroundColor</span> <span class="o">=</span> <span class="o">.</span><span class="n">systemMint</span>
+<span class="n">box</span><span class="o">.</span><span class="n">backgroundColor</span> <span class="o">=</span> <span class="o">.</span><span class="n">systemGreen</span>
 
-<span class="kt">Wave</span><span class="o">.</span><span class="nf">animateWith</span><span class="p">(</span><span class="nv">spring</span><span class="p">:</span> <span class="kt">Spring</span><span class="p">(</span><span class="nv">dampingRatio</span><span class="p">:</span> <span class="mf">0.6</span><span class="p">,</span> <span class="nv">response</span><span class="p">:</span> <span class="mf">1.2</span><span class="p">))</span> <span class="p">{</span>
+<span class="kt">Wave</span><span class="o">.</span><span class="nf">animate</span><span class="p">(</span><span class="nv">withSpring</span><span class="p">:</span> <span class="kt">Spring</span><span class="p">(</span><span class="nv">dampingRatio</span><span class="p">:</span> <span class="mf">0.6</span><span class="p">,</span> <span class="nv">response</span><span class="p">:</span> <span class="mf">1.2</span><span class="p">))</span> <span class="p">{</span>
    <span class="c1">// Animate some `UIView` properties</span>
    <span class="n">box</span><span class="o">.</span><span class="n">animator</span><span class="o">.</span><span class="n">center</span> <span class="o">=</span> <span class="n">view</span><span class="o">.</span><span class="n">center</span>
    <span class="n">box</span><span class="o">.</span><span class="n">animator</span><span class="o">.</span><span class="n">backgroundColor</span> <span class="o">=</span> <span class="o">.</span><span class="n">systemBlue</span>
@@ -225,13 +222,7 @@
                         <h4>Declaration</h4>
                         <div class="language">
                           <p class="aside-title">Swift</p>
-                          <pre class="highlight swift"><code><span class="kd">public</span> <span class="kd">static</span> <span class="kd">func</span> <span class="nf">animate</span><span class="p">(</span>
-    <span class="n">withSpring</span> <span class="nv">spring</span><span class="p">:</span> <span class="kt"><a href="../Classes/Spring.html">Spring</a></span><span class="p">,</span>
-    <span class="nv">mode</span><span class="p">:</span> <span class="kt"><a href="../Enums/AnimationMode.html">AnimationMode</a></span> <span class="o">=</span> <span class="o">.</span><span class="n">animated</span><span class="p">,</span>
-    <span class="nv">delay</span><span class="p">:</span> <span class="kt">TimeInterval</span> <span class="o">=</span> <span class="mi">0</span><span class="p">,</span>
-    <span class="nv">gestureVelocity</span><span class="p">:</span> <span class="kt">CGPoint</span><span class="p">?</span> <span class="o">=</span> <span class="kc">nil</span><span class="p">,</span>
-    <span class="nv">animations</span><span class="p">:</span> <span class="p">(()</span> <span class="o">-&gt;</span> <span class="kt">Void</span><span class="p">),</span>
-    <span class="nv">completion</span><span class="p">:</span> <span class="p">((</span><span class="n">_</span> <span class="nv">finished</span><span class="p">:</span> <span class="kt">Bool</span><span class="p">,</span> <span class="n">_</span> <span class="nv">retargeted</span><span class="p">:</span> <span class="kt">Bool</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="kt">Void</span><span class="p">)?</span> <span class="o">=</span> <span class="kc">nil</span><span class="p">)</span></code></pre>
+                          <pre class="highlight swift"><code><span class="kd">static</span> <span class="kd">func</span> <span class="nf">animate</span><span class="p">(</span><span class="n">withSpring</span> <span class="nv">spring</span><span class="p">:</span> <span class="kt"><a href="../Classes/Spring.html">Spring</a></span><span class="p">,</span> <span class="nv">mode</span><span class="p">:</span> <span class="kt"><a href="../Enums/AnimationMode.html">AnimationMode</a></span> <span class="o">=</span> <span class="o">.</span><span class="n">animated</span><span class="p">,</span> <span class="nv">gestureVelocity</span><span class="p">:</span> <span class="kt">CGPoint</span><span class="p">?</span> <span class="o">=</span> <span class="kc">nil</span><span class="p">,</span> <span class="nv">animations</span><span class="p">:</span> <span class="p">()</span> <span class="o">-&gt;</span> <span class="kt">Void</span><span class="p">,</span> <span class="nv">completion</span><span class="p">:</span> <span class="p">((</span><span class="kt">Bool</span><span class="p">,</span> <span class="kt">Bool</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="kt">Void</span><span class="p">)?</span> <span class="o">=</span> <span class="kc">nil</span><span class="p">)</span></code></pre>
 
                         </div>
                       </div>
@@ -242,36 +233,12 @@
                             <tr>
                               <td>
                                 <code>
-                                <em>spring</em>
-                                </code>
-                              </td>
-                              <td>
-                                <div>
-                                  <p>The <code><a href="../Classes/Spring.html">Spring</a></code> used to determine the timing curve and duration of the animation. See the initializer <code>Spring(dampingRatio:response:mass)</code> for more information on how to choose relevant spring values.</p>
-                                </div>
-                              </td>
-                            </tr>
-                            <tr>
-                              <td>
-                                <code>
                                 <em>mode</em>
                                 </code>
                               </td>
                               <td>
                                 <div>
-                                  <p><em>Optional</em>. Determines if the <code>animations</code> block will be run with animation (default), or non-animatedly. See <code><a href="../Enums/AnimationMode.html">AnimationMode</a></code> for information on when to use a non-animated mode.</p>
-                                </div>
-                              </td>
-                            </tr>
-                            <tr>
-                              <td>
-                                <code>
-                                <em>delay</em>
-                                </code>
-                              </td>
-                              <td>
-                                <div>
-                                  <p><em>Optional</em>.  A delay, in seconds, after which to start the animation.</p>
+                                  <p><em>Optional</em>. Use <code>.nonAnimated</code> to apply the changes immediately and stop existing motion on those properties. See <code><a href="../Enums/AnimationMode.html">AnimationMode</a></code>.</p>
                                 </div>
                               </td>
                             </tr>
@@ -283,7 +250,8 @@
                               </td>
                               <td>
                                 <div>
-                                  <p><em>Optional</em>. If provided, this value will be used to set the <code>velocity</code> of whatever underlying animations run in the <code>animations</code> block. This should be primarily used to &ldquo;inject&rdquo; the velocity of a gesture recognizer (when the gesture ends) into the animations.</p>
+                                  <p><em>Optional</em>. The gesture&rsquo;s release velocity in points per second, applied to the view&rsquo;s <code>center</code> (including changes through <code>origin</code> or <code>frame</code>).
+Supplying a velocity starts a fresh settling interval even if the center&rsquo;s target is unchanged.</p>
                                 </div>
                               </td>
                             </tr>
@@ -295,7 +263,7 @@
                               </td>
                               <td>
                                 <div>
-                                  <p>A block containing the changes to your views&rsquo; animatable properties. Note that for animations to work correctly, you must set values on the view&rsquo;s <code>animator</code>, not just the view itself. For example, to animate a view&rsquo;s alpha, use <code>myView.animator.alpha = 1.0</code> instead of <code>myView.alpha = 1.0</code>.</p>
+                                  <p>A block containing the changes to your views&rsquo; animatable properties.</p>
                                 </div>
                               </td>
                             </tr>
@@ -307,7 +275,9 @@
                               </td>
                               <td>
                                 <div>
-                                  <p>A block to be executed when the specified animations have either finished <em>or</em> retargeted to a new value.</p>
+                                  <p>Called once with <code>(true, false)</code> when all properties finish, <code>(false, true)</code> on retarget,
+or <code>(false, false)</code> if an animated view or layer is deallocated before finishing.
+Empty and immediate blocks complete after the outermost block applies its changes.</p>
                                 </div>
                               </td>
                             </tr>
@@ -325,7 +295,7 @@
       </article>
     </div>
     <section class="footer">
-      <p>&copy; 2022 <a class="link" href="https://github.com/jtrivedi" target="_blank" rel="external noopener">Janum Trivedi</a>. All rights reserved. (Last updated: 2022-11-14)</p>
+      <p>&copy; 2026 <a class="link" href="https://github.com/jtrivedi" target="_blank" rel="external noopener">Janum Trivedi</a>. All rights reserved. (Last updated: 2026-12-24)</p>
       <p>Generated by <a class="link" href="https://github.com/realm/jazzy" target="_blank" rel="external noopener">jazzy ♪♫ v0.14.2</a>, a <a class="link" href="https://realm.io" target="_blank" rel="external noopener">Realm</a> project.</p>
     </section>
   </body>

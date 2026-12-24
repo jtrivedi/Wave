@@ -12,11 +12,11 @@ import UIKit
 public extension UIView {
 
     /**
-     Use the `animator` property to set any animatable properties on a `UIView` in an ``Wave.animateWith(...)`` animation block.
+     Use the `animator` property to set any animatable properties on a `UIView` in a `Wave.animate` block.
 
      Example usage:
      ```
-     Wave.animateWith(spring: spring) {
+     Wave.animate(withSpring: spring) {
         myView.animator.center = CGPoint(x: 100, y: 100)
         myView.animator.alpha = 0.5
      }
@@ -33,11 +33,11 @@ public extension UIView {
 /**
  The `ViewAnimator` class contains the supported UIView animatable properties, like `frame`, `center`, `backgroundColor`, and more.
 
- In an Wave animation block, change these values to create an animation, like so:
+ In a Wave animation block, change these values to create an animation.
 
  Example usage:
  ```
- Wave.animateWith(spring: .defaultAnimated) {
+ Wave.animate(withSpring: .defaultAnimated) {
     myView.animator.center = CGPoint(x: 100, y: 100)
     myView.animator.alpha = 0.5
  }
@@ -47,16 +47,47 @@ public class ViewAnimator {
 
     // MARK: - Public
 
-    /// The bounds of the attached `UIView`.
+    /// The bounds of the attached `UIView`. Reads include the targets of running animations.
+    /// Outside a Wave block, editing `bounds.size` leaves the visible origin in place,
+    /// and editing `bounds.origin` leaves the visible size in place. Both springs keep running.
     public var bounds: CGRect {
         get { _bounds }
         set { _bounds = newValue }
+        _modify {
+            // Swift normally writes the entire CGRect back after a component edit.
+            // Keep the target-based behavior in blocks, where assignments can stop springs.
+            if AnimationController.shared.currentAnimationParameters != nil {
+                yield &_bounds
+                return
+            }
+            let before = view.bounds
+            var edited = before
+            defer {
+                if edited.size != before.size { boundsSize = edited.size }
+                if edited.origin != before.origin { boundsOrigin = edited.origin }
+            }
+            yield &edited
+        }
     }
 
     /// The frame of the attached `UIView`.
     public var frame: CGRect {
         get { _frame }
         set { _frame = newValue }
+        _modify {
+            if AnimationController.shared.currentAnimationParameters != nil {
+                yield &_frame
+                return
+            }
+            // Match the frame getter's coordinate space, even when the view is transformed.
+            let before = CGRect(aroundPoint: view.center, size: view.bounds.size)
+            var edited = before
+            defer {
+                if edited.size != before.size { boundsSize = edited.size }
+                if edited.center != before.center { center = edited.center }
+            }
+            yield &edited
+        }
     }
 
     /// The origin of the attached `UIView`.
@@ -104,28 +135,28 @@ public class ViewAnimator {
         set { _borderWidth = newValue }
     }
 
-    /// The shadow color of the attached `UIView`'s `layer'.`
+    /// The shadow color of the attached `UIView`'s `layer`.
     /// This is a convenience API that forwards to the `CALayer`'s `animator`.
     public var shadowColor: UIColor {
         get { _shadowColor }
         set { _shadowColor = newValue }
     }
 
-    /// The shadow opacity of the attached `UIView`'s `layer'.`
+    /// The shadow opacity of the attached `UIView`'s `layer`.
     /// This is a convenience API that forwards to the `CALayer`'s `animator`.
     public var shadowOpacity: CGFloat {
         get { _shadowOpacity }
         set { _shadowOpacity = newValue }
     }
 
-    /// The shadow offset of the attached `UIView`'s `layer'.`
+    /// The shadow offset of the attached `UIView`'s `layer`.
     /// This is a convenience API that forwards to the `CALayer`'s `animator`.
     public var shadowOffset: CGSize {
         get { _shadowOffset }
         set { _shadowOffset = newValue }
     }
 
-    /// The shadow radius of the attached `UIView`'s `layer'.`
+    /// The shadow radius of the attached `UIView`'s `layer`.
     /// This is a convenience API that forwards to the `CALayer`'s `animator`.
     public var shadowRadius: CGFloat {
         get { _shadowRadius }

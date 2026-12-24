@@ -7,9 +7,11 @@
 
 import Foundation
 
-typealias DisplayLinkCallback = ((_ dt: TimeInterval) -> Void)
+typealias DisplayLinkCallback = (_ dt: TimeInterval, _ frameTarget: TimeInterval, _ capturedAt: DispatchTime?) -> Void
 
 protocol DisplayLinkProviding {
+    var isRunning: Bool { get }
+
     func start()
     func stop()
 
@@ -22,14 +24,17 @@ import UIKit
 class CADisplayLinkProvider: DisplayLinkProviding {
 
     let frameCallback: DisplayLinkCallback
-    var displayLinkProvider: CADisplayLink?
+    private(set) var displayLinkProvider: CADisplayLink?
+    var isRunning: Bool { displayLinkProvider != nil }
 
     required init(frameCallback: @escaping DisplayLinkCallback) {
         self.frameCallback = frameCallback
     }
 
     func start() {
-        displayLinkProvider = CADisplayLink(target: self, selector: #selector(displayLinkFired))
+        guard !isRunning else { return }
+
+        displayLinkProvider = CADisplayLink(target: self, selector: #selector(displayLinkFired(_:)))
         displayLinkProvider?.add(to: .current, forMode: .common)
 
         if #available(iOS 15.0, *) {
@@ -42,52 +47,92 @@ class CADisplayLinkProvider: DisplayLinkProviding {
 
     func stop() {
         displayLinkProvider?.invalidate()
-        displayLinkProvider?.remove(from: .current, forMode: .common)
         displayLinkProvider = nil
     }
 
     @objc
-    func displayLinkFired() {
-        guard let displayLinkProvider = displayLinkProvider else {
-            fatalError("Can't update animations without a display link")
-        }
+    func displayLinkFired(_ sender: CADisplayLink) {
+        // A callback from an invalidated link must not advance its replacement.
+        guard sender === displayLinkProvider else { return }
 
-        let dt = (displayLinkProvider.targetTimestamp - displayLinkProvider.timestamp)
-        self.frameCallback(dt)
+        let dt = sender.targetTimestamp - sender.timestamp
+        self.frameCallback(dt, sender.targetTimestamp, nil)
     }
 }
 
 #elseif os(macOS)
 import CoreVideo
 
+final class PendingDisplayFrame {
+    typealias Frame = (dt: TimeInterval, target: TimeInterval, capturedAt: DispatchTime)
+    private let lock = NSLock()
+    private var latest: Frame?
+
+    // Return true only when a main queue delivery needs to be scheduled.
+    func offer(_ frame: Frame) -> Bool {
+        // Core Video should never wait for the main thread.
+        guard lock.try() else { return false }
+        defer { lock.unlock() }
+        let needsDelivery = latest == nil
+        latest = frame
+        return needsDelivery
+    }
+
+    func take() -> Frame? {
+        lock.lock()
+        defer { lock.unlock() }
+        let frame = latest
+        latest = nil
+        return frame
+    }
+}
+
 class CVDisplayLinkProvider: DisplayLinkProviding {
 
     let frameCallback: DisplayLinkCallback
-    var displayLinkProvider: CVDisplayLink?
+    private(set) var displayLinkProvider: CVDisplayLink?
+    var isRunning: Bool {
+        guard let displayLinkProvider = displayLinkProvider else { return false }
+        return CVDisplayLinkIsRunning(displayLinkProvider)
+    }
 
     required init(frameCallback: @escaping DisplayLinkCallback) {
         self.frameCallback = frameCallback
     }
 
     func start() {
-        CVDisplayLinkCreateWithActiveCGDisplays(&displayLinkProvider)
+        guard !isRunning else { return }
 
-        if let displayLinkProvider = displayLinkProvider {
-            CVDisplayLinkSetOutputHandler(displayLinkProvider, { [weak self] (_, inNow, inOutputTime, _, _) -> CVReturn in
-                let dt = inOutputTime.pointee.timeInterval - inNow.pointee.timeInterval
-                self?.frameCallback(dt)
+        var candidate: CVDisplayLink?
+        guard CVDisplayLinkCreateWithActiveCGDisplays(&candidate) == kCVReturnSuccess,
+              let link = candidate else { return }
+
+        // Each link gets its own pending frame so an invalidated link cannot
+        // overwrite a frame from its replacement.
+        let pending = PendingDisplayFrame()
+        let status = CVDisplayLinkSetOutputHandler(link) { [weak self] sender, now, output, _, _ in
+            let capturedAt = DispatchTime.now()
+            let frameTarget = output.pointee.timeInterval
+            let period = TimeInterval(output.pointee.videoRefreshPeriod) / TimeInterval(output.pointee.videoTimeScale)
+            let dt = period > 0 ? period : frameTarget - now.pointee.timeInterval
+            guard dt.isFinite, dt > 0, frameTarget.isFinite, pending.offer((dt, frameTarget, capturedAt)) else {
                 return kCVReturnSuccess
-            })
-            CVDisplayLinkStart(displayLinkProvider)
+            }
+
+            DispatchQueue.main.async {
+                guard let frame = pending.take(), let self = self, self.displayLinkProvider === sender else { return }
+                self.frameCallback(frame.dt, frame.target, frame.capturedAt)
+            }
+            return kCVReturnSuccess
         }
+        guard status == kCVReturnSuccess, CVDisplayLinkStart(link) == kCVReturnSuccess else { return }
+        displayLinkProvider = link
     }
 
     func stop() {
-        if let displayLinkProvider = displayLinkProvider {
-            CVDisplayLinkStop(displayLinkProvider)
-        }
-
+        guard let link = displayLinkProvider else { return }
         displayLinkProvider = nil
+        CVDisplayLinkStop(link)
     }
 }
 
