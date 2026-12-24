@@ -15,6 +15,7 @@ let bouncySpring = Spring(dampingRatio: 0.60, response: 0.80)
 
 Wave.animate(withSpring: bouncySpring) {
     myView.animator.scale = CGPoint(x: 1.5, y: 1.5)
+    myView.animator.rotation = .pi / 4
 }
 ```
 

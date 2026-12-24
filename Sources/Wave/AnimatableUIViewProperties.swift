@@ -163,13 +163,20 @@ public class ViewAnimator {
         set { _shadowRadius = newValue }
     }
 
-    /// The affine scale transform of the attached `UIView`'s `layer`.
+    /// Scale along the view's local axes, applied before rotation. Negative values clamp to zero.
     public var scale: CGPoint {
         get { _scale }
         set { _scale = newValue }
     }
 
-    /// The affine translation transform of the attached `UIView`'s `layer`.
+    /// Rotation in radians about the view's anchor point. Positive angles turn clockwise in UIKit.
+    /// Angles are absolute and can span multiple turns. Add `2 * .pi` for one more full turn.
+    public var rotation: CGFloat {
+        get { _rotation }
+        set { _rotation = newValue }
+    }
+
+    /// Translation in the superview's coordinates, independent of scale and rotation.
     public var translation: CGPoint {
         get { _translation }
         set { _translation = newValue }
@@ -178,6 +185,7 @@ public class ViewAnimator {
     // MARK: - Internal
 
     weak var view: UIView!
+    var lastTransform: (matrix: CGAffineTransform, components: AffineComponents)?
 
     init(view: UIView) {
         self.view = view

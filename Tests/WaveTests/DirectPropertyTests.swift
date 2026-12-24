@@ -172,11 +172,19 @@ final class DirectPropertyTests: XCTestCase {
     func testImmediateViewGeometryPreservesTransformComponents() {
         let view = UIView()
         view.animator.bounds = CGRect(x: 1, y: 2, width: 50, height: 40)
-        view.transform = CGAffineTransform(a: 1, b: 0.3, c: 0.4, d: 1, tx: 8, ty: 9)
+        // The x axis has length 5. The y axis projects 1 along x and 2 perpendicular to it.
+        view.transform = CGAffineTransform(a: 3, b: 4, c: -1, d: 2, tx: 8, ty: 9)
         view.animator.scale = CGPoint(x: -1, y: 1.5)
-        XCTAssertEqual(view.transform, CGAffineTransform(a: 0, b: 0.3, c: 0.4, d: 1.5, tx: 8, ty: 9))
+        // Clamping x collapses the whole axis. The y axis keeps its direction at 3/4 size.
+        let scaled = view.transform
+        XCTAssertEqual(scaled.a, 0)
+        XCTAssertEqual(scaled.b, 0)
+        XCTAssertEqual(scaled.c, -0.75, accuracy: 1e-10)
+        XCTAssertEqual(scaled.d, 1.5, accuracy: 1e-10)
+        XCTAssertEqual(scaled.tx, 8)
+        XCTAssertEqual(scaled.ty, 9)
         view.animator.translation = CGPoint(x: -19, y: 12)
-        XCTAssertEqual(view.transform, CGAffineTransform(a: 0, b: 0.3, c: 0.4, d: 1.5, tx: -19, ty: 12))
+        XCTAssertEqual(view.transform, CGAffineTransform(a: 0, b: 0, c: scaled.c, d: scaled.d, tx: -19, ty: 12))
         XCTAssertEqual(view.bounds, CGRect(x: 1, y: 2, width: 50, height: 40))
         XCTAssertTrue(view.animators.isEmpty)
     }

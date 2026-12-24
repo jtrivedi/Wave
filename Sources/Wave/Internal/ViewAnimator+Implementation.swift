@@ -23,6 +23,7 @@ extension ViewAnimator {
         case backgroundColor
 
         case scale
+        case rotation
         case translation
     }
 
@@ -200,18 +201,26 @@ extension ViewAnimator {
 
     var _scale: CGPoint {
         get {
-            let currentScale = CGPoint(x: view.transform.a, y: view.transform.d)
-            return runningScaleAnimator?.target ?? currentScale
+            runningScaleAnimator?.target ?? components(of: view.transform).scale
         }
         set {
-            let initialValue = CGPoint(x: view.transform.a, y: view.transform.d)
+            let initialValue = components(of: view.transform).scale
             // Negative components are clamped by the setter, so they still require a write.
             let currentScale = initialValue.x >= 0 && initialValue.y >= 0 ? initialValue : nil
             animate(.scale, from: initialValue, to: newValue, currentValue: currentScale) { view, value in
-                var transform = view.transform
-                transform.a = max(value.x, 0.0) // [1, 1]
-                transform.d = max(value.y, 0.0) // [2, 2]
-                view.transform = transform
+                view.animator.updateTransform { $0.scale = CGPoint(x: max(value.x, 0), y: max(value.y, 0)) }
+            }
+        }
+    }
+
+    var _rotation: CGFloat {
+        get {
+            runningRotationAnimator?.target ?? components(of: view.transform).rotation
+        }
+        set {
+            let angle = components(of: view.transform).rotation
+            animate(.rotation, from: angle, to: newValue, currentValue: angle) { view, value in
+                view.animator.updateTransform { $0.rotation = value }
             }
         }
     }
@@ -223,7 +232,7 @@ extension ViewAnimator {
         }
         set {
             let initialValue = CGPoint(x: view.transform.tx, y: view.transform.ty)
-            animate(.translation, from: initialValue, to: newValue) { view, value in
+            animate(.translation, from: initialValue, to: newValue, currentValue: initialValue) { view, value in
                 var transform = view.transform
                 transform.tx = value.x
                 transform.ty = value.y
@@ -286,6 +295,10 @@ extension ViewAnimator {
 
     private var runningScaleAnimator: SpringAnimator<CGPoint>? {
         view.animators[AnimatableProperty.scale] as? SpringAnimator<CGPoint>
+    }
+
+    private var runningRotationAnimator: SpringAnimator<CGFloat>? {
+        view.animators[.rotation] as? SpringAnimator<CGFloat>
     }
 
     private var runningTranslationAnimator: SpringAnimator<CGPoint>? {
