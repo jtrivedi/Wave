@@ -21,7 +21,7 @@ final class AnimationControllerTests: XCTestCase {
         controller.updateAnimations(dt: dt)
         XCTAssertEqual(controller.scheduledAnimationCount, 0)
         original = controller.displayLinkProvider
-        link = CountingDisplayLink { [controller] dt, frameTarget in
+        link = CountingDisplayLink { [controller] dt, frameTarget, _ in
             controller.updateAnimations(dt: dt, frameTarget: frameTarget)
         }
         controller.displayLinkProvider = link
@@ -33,6 +33,55 @@ final class AnimationControllerTests: XCTestCase {
         controller.displayLinkProvider = original
         super.tearDown()
     }
+
+    #if os(macOS)
+    func testPendingFramesScheduleOneDeliveryOfTheLatestTimestamp() throws {
+        let pending = PendingDisplayFrame()
+        let latest = DispatchTime.now()
+        XCTAssertTrue(pending.offer((dt, 10, latest - .milliseconds(500))))
+        XCTAssertFalse(pending.offer((dt / 2, 10.5, latest)))
+        let frame = try XCTUnwrap(pending.take())
+        XCTAssertEqual(frame.dt, dt / 2)
+        XCTAssertEqual(frame.target, 10.5)
+        XCTAssertEqual(frame.capturedAt, latest)
+        XCTAssertNil(pending.take())
+        XCTAssertTrue(pending.offer((dt, 11, .now())))
+    }
+
+    func testQueuedFrameOnlyAdvancesSpringsRunningAtCapture() {
+        let first = SpringAnimator<CGFloat>(spring: .defaultAnimated, value: 0, target: 1)
+        let second = SpringAnimator<CGFloat>(spring: .defaultInteractive, value: 0, target: 1)
+        defer {
+            first.stop()
+            second.stop()
+        }
+        first.start()
+        let capturedAt = first.runStartedAt
+        second.start()
+
+        controller.updateAnimations(dt: dt, frameTarget: 10, capturedAt: capturedAt)
+        XCTAssertEqual(first.runningTime, dt)
+        XCTAssertEqual(second.runningTime, 0)
+        XCTAssertEqual(second.value, 0)
+
+        // Only the original spring should catch up after the main queue stalls.
+        controller.updateAnimations(dt: dt, frameTarget: 10.2, capturedAt: second.runStartedAt)
+        XCTAssertEqual(first.runningTime ?? 0, dt + 0.2, accuracy: 1e-8)
+        XCTAssertEqual(second.runningTime, dt)
+    }
+
+    func testQueuedFrameCannotSeedTheClockAfterRetargeting() {
+        let animator = SpringAnimator<CGFloat>(spring: .defaultAnimated, value: 0, target: 1)
+        defer { animator.stop() }
+        animator.start()
+        let capturedAt = animator.runStartedAt
+        animator.target = 2
+        controller.updateAnimations(dt: dt, frameTarget: 10, capturedAt: capturedAt)
+        XCTAssertEqual(animator.runningTime, 0)
+        controller.updateAnimations(dt: dt, frameTarget: 10.5, capturedAt: animator.runStartedAt)
+        XCTAssertEqual(animator.runningTime, dt)
+    }
+    #endif
 
     func testImmediateSpringNeverStartsTheLink() {
         let animator = SpringAnimator<CGFloat>(spring: .defaultNonAnimated, value: 0, target: 1)
@@ -602,6 +651,6 @@ private final class CountingDisplayLink: DisplayLinkProviding {
 
     func tick(_ dt: TimeInterval) {
         timestamp += dt
-        if isRunning { callback(dt, timestamp) }
+        if isRunning { callback(dt, timestamp, nil) }
     }
 }

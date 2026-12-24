@@ -11,7 +11,7 @@ import UIKit
 
 final class DisplayLinkProviderTests: XCTestCase {
     func testStartingTwiceKeepsOneLinkAndStoppingTwiceIsSafe() throws {
-        let provider = CADisplayLinkProvider { _, _ in }
+        let provider = CADisplayLinkProvider { _, _, _ in }
         defer { provider.stop() }
         XCTAssertFalse(provider.isRunning)
         provider.start()
@@ -33,7 +33,7 @@ final class DisplayLinkProviderTests: XCTestCase {
 
     func testStaleCallbackCannotAdvanceAReplacementLink() throws {
         var calls = 0
-        let provider = CADisplayLinkProvider { _, _ in calls += 1 }
+        let provider = CADisplayLinkProvider { _, _, _ in calls += 1 }
         defer { provider.stop() }
         provider.start()
         let first = try XCTUnwrap(provider.displayLinkProvider)
@@ -53,7 +53,7 @@ final class DisplayLinkProviderTests: XCTestCase {
         let delivered = expectation(description: "A single display refresh")
         delivered.assertForOverFulfill = true
         var provider: CADisplayLinkProvider!
-        provider = CADisplayLinkProvider { dt, target in
+        provider = CADisplayLinkProvider { dt, target, _ in
             XCTAssertTrue(target.isFinite)
             XCTAssertGreaterThan(dt, 0)
             provider.stop()
@@ -81,7 +81,7 @@ final class DisplayLinkProviderTests: XCTestCase {
     }
 
     func testStartKeepsOneActiveCoreVideoLink() throws {
-        let provider = CVDisplayLinkProvider { _, _ in }
+        let provider = CVDisplayLinkProvider { _, _, _ in }
         defer { provider.stop() }
         provider.start()
         let first = try XCTUnwrap(provider.displayLinkProvider)
@@ -132,7 +132,8 @@ final class DisplayLinkProviderTests: XCTestCase {
     func testCoreVideoDeliversFramesOnTheMainThread() {
         let delivered = expectation(description: "Core Video frame")
         delivered.assertForOverFulfill = false
-        let provider = CVDisplayLinkProvider { dt, target in
+        let provider = CVDisplayLinkProvider { dt, target, capturedAt in
+            XCTAssertNotNil(capturedAt)
             XCTAssertTrue(target.isFinite)
             XCTAssertTrue(Thread.isMainThread)
             XCTAssertTrue(dt.isFinite)

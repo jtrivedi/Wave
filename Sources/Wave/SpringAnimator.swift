@@ -123,7 +123,16 @@ public class SpringAnimator<T: SpringInterpolatable>: AnimatorProviding {
     private(set) var runID: UInt64 = 0
     private(set) var startID: UInt64 = 0
 
+    #if os(macOS)
+    // Core Video samples frames on another thread. Use the same monotonic clock
+    // for eligibility, leaving presentation timestamps to drive the simulation.
+    private(set) var runStartedAt = DispatchTime(uptimeNanoseconds: 0)
+    #endif
+
     private func beginRun() {
+        #if os(macOS)
+        runStartedAt = .now()
+        #endif
         runID &+= 1
         // A retarget restarts the clock but keeps its place in the current display tick.
         if state != .running {

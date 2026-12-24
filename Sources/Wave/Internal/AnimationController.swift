@@ -21,14 +21,25 @@ internal class AnimationController {
 
     static let shared = AnimationController()
 
-    lazy var displayLinkProvider: DisplayLinkProviding = DisplayLinkProvider { [weak self] dt, frameTarget in
-        self?.updateAnimations(dt: dt, frameTarget: frameTarget)
+    lazy var displayLinkProvider: DisplayLinkProviding = DisplayLinkProvider { [weak self] dt, frameTarget, capturedAt in
+        self?.updateAnimations(dt: dt, frameTarget: frameTarget, capturedAt: capturedAt)
     }
 
-    func updateAnimations(dt: TimeInterval, frameTarget: TimeInterval? = nil) {
+    func updateAnimations(dt: TimeInterval, frameTarget: TimeInterval? = nil, capturedAt: DispatchTime? = nil) {
         // Skip a peer that stopped and restarted during this tick. A retargeted
         // peer still needs its step, even if another spring drives it every frame.
+        #if os(macOS)
+        // Check capture time once, before any peer can retarget another spring.
+        let frameAnimations = animations.values.compactMap { animation -> (AnimatorProviding, UInt64)? in
+            if let capturedAt = capturedAt, animation.state == .running, capturedAt < animation.runStartedAt {
+                return nil
+            }
+            return (animation, animation.startID)
+        }
+        #else
         let frameAnimations = animations.values.map { ($0, $0.startID) }
+        #endif
+
         // The outer transaction batches all the layer changes into one commit.
         // A nested transaction keeps a callback's settings local to its animator.
         withoutImplicitAnimations {

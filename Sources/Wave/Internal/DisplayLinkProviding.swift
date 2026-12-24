@@ -7,7 +7,7 @@
 
 import Foundation
 
-typealias DisplayLinkCallback = (_ dt: TimeInterval, _ frameTarget: TimeInterval) -> Void
+typealias DisplayLinkCallback = (_ dt: TimeInterval, _ frameTarget: TimeInterval, _ capturedAt: DispatchTime?) -> Void
 
 protocol DisplayLinkProviding {
     var isRunning: Bool { get }
@@ -56,12 +56,36 @@ class CADisplayLinkProvider: DisplayLinkProviding {
         guard sender === displayLinkProvider else { return }
 
         let dt = sender.targetTimestamp - sender.timestamp
-        self.frameCallback(dt, sender.targetTimestamp)
+        self.frameCallback(dt, sender.targetTimestamp, nil)
     }
 }
 
 #elseif os(macOS)
 import CoreVideo
+
+final class PendingDisplayFrame {
+    typealias Frame = (dt: TimeInterval, target: TimeInterval, capturedAt: DispatchTime)
+    private let lock = NSLock()
+    private var latest: Frame?
+
+    // Return true only when a main queue delivery needs to be scheduled.
+    func offer(_ frame: Frame) -> Bool {
+        // Core Video should never wait for the main thread.
+        guard lock.try() else { return false }
+        defer { lock.unlock() }
+        let needsDelivery = latest == nil
+        latest = frame
+        return needsDelivery
+    }
+
+    func take() -> Frame? {
+        lock.lock()
+        defer { lock.unlock() }
+        let frame = latest
+        latest = nil
+        return frame
+    }
+}
 
 class CVDisplayLinkProvider: DisplayLinkProviding {
 
@@ -83,21 +107,21 @@ class CVDisplayLinkProvider: DisplayLinkProviding {
         guard CVDisplayLinkCreateWithActiveCGDisplays(&candidate) == kCVReturnSuccess,
               let link = candidate else { return }
 
-        // Core Video calls us on its own thread. Coalesce pending frames without
-        // waiting for the main thread, where Wave's settings and animations live.
-        let pending = DispatchSemaphore(value: 1)
+        // Each link gets its own pending frame so an invalidated link cannot
+        // overwrite a frame from its replacement.
+        let pending = PendingDisplayFrame()
         let status = CVDisplayLinkSetOutputHandler(link) { [weak self] sender, now, output, _, _ in
+            let capturedAt = DispatchTime.now()
             let frameTarget = output.pointee.timeInterval
             let period = TimeInterval(output.pointee.videoRefreshPeriod) / TimeInterval(output.pointee.videoTimeScale)
             let dt = period > 0 ? period : frameTarget - now.pointee.timeInterval
-            guard dt.isFinite, dt > 0, pending.wait(timeout: .now()) == .success else {
+            guard dt.isFinite, dt > 0, frameTarget.isFinite, pending.offer((dt, frameTarget, capturedAt)) else {
                 return kCVReturnSuccess
             }
 
             DispatchQueue.main.async {
-                pending.signal()
-                guard let self = self, self.displayLinkProvider === sender else { return }
-                self.frameCallback(dt, frameTarget)
+                guard let frame = pending.take(), let self = self, self.displayLinkProvider === sender else { return }
+                self.frameCallback(frame.dt, frame.target, frame.capturedAt)
             }
             return kCVReturnSuccess
         }
