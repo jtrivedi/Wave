@@ -16,17 +16,18 @@ public class Wave {
     /**
      Performs animations based on the `Spring` value provided.
      
-     Wave disables implicit Core Animation actions while running the animations and completion closures.
-     This includes direct layer writes inside either closure. The caller's transaction settings are restored afterward.
+     **Note**: For animations to work correctly, you must set values on the view's `animator`, not just the view itself. For example, to animate a view's alpha, use `myView.animator.alpha = 1.0` instead of `myView.alpha = 1.0`.
 
-     Use `ViewAnimator` or `LayerAnimator` to select properties for spring animation.
+     For a full list of the various `UIView` and `CALayer` animatable properties that Wave supports, see `ViewAnimator` and `LayerAnimator`.
 
-     ```swift
+     Wave disables implicit Core Animation actions in both the animations and completion blocks.
+
+     ```
      let box = UIView(frame: CGRect(x: 0, y: 0, width: 50, height: 50))
      view.addSubview(box)
      box.backgroundColor = .systemGreen
      
-     Wave.animate(withSpring: WaveSpring(dampingRatio: 0.6, response: 1.2)) {
+     Wave.animate(withSpring: Spring(dampingRatio: 0.6, response: 1.2)) {
         // Animate some `UIView` properties
         box.animator.center = view.center
         box.animator.backgroundColor = .systemBlue
@@ -36,20 +37,18 @@ public class Wave {
      }
      ```
      
-     - parameter spring: The spring used to move each property toward its target.
-     - parameter mode: Use `.nonAnimated` to apply the changes immediately and stop
-       any spring on the properties you write. Outside a block, an immediate write
-       leaves a running spring and its completion intact.
-     - parameter gestureVelocity: Optional release velocity in points per second for the view's center.
-       Setting `origin` or the position of `frame` also updates `center`. Supplying a velocity
-       to a moving center starts a fresh settling interval even when its target is unchanged.
-       Bounds, scale, translation and layer properties keep their own velocities.
+     - parameter spring: The `Spring` used to determine the timing curve and duration of the animation. See the initializer `Spring(dampingRatio:response:mass:)` for more information on how to choose relevant spring values.
      
-     - parameter animations: Changes to apply through each view or layer's `animator`.
-     - parameter completion: Called once with `(true, false)` when all participating properties finish.
-       An interruption reports `(false, true)`. Loss of a participating view or layer reports
-       `(false, false)` on the next update. Empty and immediate blocks complete after the
-       outermost block has applied its writes and before that call returns.
+     - parameter mode: _Optional_. Use `.nonAnimated` to apply the changes immediately and stop existing motion on those properties. See `AnimationMode`.
+
+     - parameter gestureVelocity: _Optional_. The gesture's release velocity in points per second, applied to the view's `center` (including changes through `origin` or `frame`).
+       Supplying a velocity starts a fresh settling interval even if the center's target is unchanged.
+
+     - parameter animations: A block containing the changes to your views' animatable properties.
+
+     - parameter completion: Called once with `(true, false)` when all properties finish, `(false, true)` on retarget,
+       or `(false, false)` if an animated view or layer is deallocated before finishing.
+       Empty and immediate blocks complete after the outermost block applies its changes.
      */
     public static func animate(
         withSpring spring: Spring,

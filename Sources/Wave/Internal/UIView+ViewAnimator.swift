@@ -14,10 +14,9 @@ private var ViewAnimationsAssociatedObjectHandle: UInt8 = 1 << 5
 extension UIView {
 
     /**
-     Set properties through `animator` inside a `Wave.animate` block to animate the `UIView`.
-     Outside a block, a write takes effect immediately. A running spring keeps its
-     destination and resumes on the next frame. Use `.nonAnimated` to stop it.
+     Use the `animator` property to set any animatable properties on a `UIView` in a `Wave.animate` block.
      
+     Example usage:
      ```
      Wave.animate(withSpring: spring) {
         myView.animator.center = CGPoint(x: 100, y: 100)

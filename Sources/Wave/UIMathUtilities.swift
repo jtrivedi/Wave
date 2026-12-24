@@ -54,9 +54,9 @@ func project(initialVelocity: CGFloat, decelerationRate: CGFloat) -> CGFloat {
 /**
  Takes a value in range `(a, b)` and returns that value mapped to another range `(c, d)` using linear interpolation.
  
- Either range can be descending. The input endpoints must be distinct.
- By default the mapping extrapolates, so `mapRange(2, 0, 1, 0, 100)` returns `200`.
- Set `clip` to keep the result between the two output endpoints.
+ For example, `0.5` mapped from range `(0, 1)` to range `(0, 100)` would produce `50`.
+
+ By default, `mapRange(2, 0, 1, 0, 100)` returns `200`. Set `clip` to limit the result to the output range, even when descending.
  */
 public func mapRange<T: FloatingPoint>(value: T, inMin: T, inMax: T, outMin: T, outMax: T, clip: Bool = false) -> T {
     let result = (value - inMin) * (outMax - outMin) / (inMax - inMin) + outMin
@@ -68,7 +68,7 @@ public func mapRange<T: FloatingPoint>(value: T, inMin: T, inMax: T, outMin: T, 
 }
 
 /**
- Maps a value between two ranges with the same clipping behavior as `mapRange(value:inMin:inMax:outMin:outMax:clip:)`.
+ The same function as `mapRange(value:inMin:inMax:outMin:outMax:clip:)` but omitting the parameter names for terseness.
  */
 public func mapRange<T: FloatingPoint>(_ value: T, _ inMin: T, _ inMax: T, _ outMin: T, _ outMax: T, clip: Bool = false) -> T {
     mapRange(value: value, inMin: inMin, inMax: inMax, outMin: outMin, outMax: outMax, clip: clip)

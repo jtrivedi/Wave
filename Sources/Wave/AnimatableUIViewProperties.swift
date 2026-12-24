@@ -12,10 +12,9 @@ import UIKit
 public extension UIView {
 
     /**
-     Set properties through `animator` inside a `Wave.animate` block to animate the `UIView`.
-     Outside a block, a write takes effect immediately. A running spring keeps its
-     destination and resumes on the next frame. Use `.nonAnimated` to stop it.
+     Use the `animator` property to set any animatable properties on a `UIView` in a `Wave.animate` block.
 
+     Example usage:
      ```
      Wave.animate(withSpring: spring) {
         myView.animator.center = CGPoint(x: 100, y: 100)
@@ -34,6 +33,9 @@ public extension UIView {
 /**
  The `ViewAnimator` class contains the supported UIView animatable properties, like `frame`, `center`, `backgroundColor`, and more.
 
+ In a Wave animation block, change these values to create an animation.
+
+ Example usage:
  ```
  Wave.animate(withSpring: .defaultAnimated) {
     myView.animator.center = CGPoint(x: 100, y: 100)

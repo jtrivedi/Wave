@@ -92,8 +92,7 @@ public class SpringAnimator<T: SpringInterpolatable>: AnimatorProviding {
      The completion block to call when the animation either finishes, or "re-targets" to a new target value.
 
      Wave disables implicit Core Animation actions during both `valueChanged` and `completion`.
-     A `.finished` callback observes the animator in `.ended` with zero velocity.
-     You can set a new target and velocity, then call `start()` from the callback.
+     During `.finished`, the animator is `.ended` with zero velocity and can be restarted.
      */
     public var completion: ((_ event: Event) -> Void)?
 
@@ -140,8 +139,7 @@ public class SpringAnimator<T: SpringInterpolatable>: AnimatorProviding {
      Creates a new animation with a given `Spring`, and optionally, an initial and target value.
      While `value` and `target` are optional in the initializer, they must be set to non-nil values before the animation can start.
      
-     If an update arrives while either input is nil, the run is cancelled without a
-     completion event. Its elapsed time and velocity are cleared before reuse.
+     If either value is nil on an update, the animation is cancelled without a completion event.
 
      - parameter spring: The spring model that determines the animation's motion.
      - parameter value: The initial, starting value of the animation.
@@ -156,12 +154,9 @@ public class SpringAnimator<T: SpringInterpolatable>: AnimatorProviding {
     }
 
     /**
-     Starts the animation. Restarting an ended animator begins a fresh run
-     with its current `value`, `target`, and `velocity`.
-
-     On a running animator, calling `start()` after changing the spring or position,
-     or supplying a velocity, gives the new motion a full settling window. A repeated
-     `start()` without new inputs publishes the current value and keeps the clock.
+     Starts the animation with its current `value`, `target`, and `velocity`.
+     While running, `start()` publishes the current value. It restarts the clock if you
+     changed the spring or position or supplied a velocity since the last update.
      */
     public func start() {
         precondition(value != nil, "Animation must have a non-nil `value` before starting.")
@@ -188,9 +183,8 @@ public class SpringAnimator<T: SpringInterpolatable>: AnimatorProviding {
     /**
      Stops the animation at the current value.
 
-     Only a running animation can be stopped. An immediate stop clears the
-     velocity and leaves the target unchanged. A deferred stop retargets the
-     spring to its current value and lets it settle with its existing velocity.
+     An immediate stop clears the velocity and keeps the target. Passing `false`
+     retargets a running spring to its current value and lets it settle.
      */
     public func stop(immediately: Bool = true) {
         guard state == .running else { return }
