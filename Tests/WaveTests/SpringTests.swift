@@ -6,6 +6,7 @@
 //
 
 import XCTest
+import QuartzCore
 @testable import Wave
 
 final class SpringTests: XCTestCase {
@@ -306,6 +307,54 @@ final class SpringTests: XCTestCase {
         XCTAssertEqual(animator.velocity, 24)
         animator.cancel()
         XCTAssertEqual(animator.velocity, .zero)
+    }
+
+    func testInitialAndFrameUpdatesDisableImplicitActions() {
+        CATransaction.begin()
+        CATransaction.setDisableActions(false)
+        defer { CATransaction.commit() }
+
+        let animator = SpringAnimator<CGFloat>(spring: .defaultAnimated, value: 0, target: 1)
+        var flags: [Bool] = []
+        animator.valueChanged = { _ in flags.append(CATransaction.disableActions()) }
+        animator.start()
+        AnimationController.shared.updateAnimations(dt: dt)
+        animator.target = 2
+        animator.start()
+        animator.stop()
+
+        XCTAssertEqual(flags, [true, true, true])
+        XCTAssertFalse(CATransaction.disableActions())
+    }
+
+    func testInitialUpdateIsolatesTheCallersDisabledTransaction() {
+        CATransaction.begin()
+        CATransaction.setDisableActions(true)
+        CATransaction.setAnimationDuration(1)
+        defer { CATransaction.commit() }
+
+        let animator = SpringAnimator<CGFloat>(spring: .defaultNonAnimated, value: 0, target: 1)
+        animator.valueChanged = { _ in
+            XCTAssertTrue(CATransaction.disableActions())
+            CATransaction.setAnimationDuration(2)
+        }
+        animator.start()
+
+        XCTAssertTrue(CATransaction.disableActions())
+        XCTAssertEqual(CATransaction.animationDuration(), 1)
+    }
+
+    func testAnimationBlockDisablesActionsAndRestoresOuterTransaction() {
+        CATransaction.begin()
+        CATransaction.setDisableActions(false)
+        defer { CATransaction.commit() }
+
+        Wave.animate(withSpring: .defaultNonAnimated) {
+            XCTAssertTrue(CATransaction.disableActions())
+        } completion: { _, _ in
+            XCTAssertTrue(CATransaction.disableActions())
+        }
+        XCTAssertFalse(CATransaction.disableActions())
     }
 
     func testResponseDuration() throws {

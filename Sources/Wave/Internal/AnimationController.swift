@@ -29,9 +29,13 @@ internal class AnimationController {
         // Skip a peer that stopped and restarted during this tick. A retargeted
         // peer still needs its step, even if another spring drives it every frame.
         let frameAnimations = animations.values.map { ($0, $0.startID) }
+        // The outer transaction batches all the layer changes into one commit.
+        // A nested transaction keeps a callback's settings local to its animator.
         withoutImplicitAnimations {
             for (animation, startID) in frameAnimations where animation.state == .running && animation.startID == startID {
-                animation.updateAnimation(dt: dt, frameTarget: frameTarget)
+                withoutImplicitAnimations {
+                    animation.updateAnimation(dt: dt, frameTarget: frameTarget)
+                }
             }
         }
 
@@ -66,7 +70,7 @@ internal class AnimationController {
 
     func runAnimationBlock(settings: AnimationParameters, animations: () -> Void) {
         settingsStack.append(settings)
-        animations()
+        applyChanges(animations)
         settings.group?.close()
         settingsStack.removeLast()
 
@@ -75,7 +79,7 @@ internal class AnimationController {
             let callbacks = deferredCompletions
             deferredCompletions = []
             for callback in callbacks {
-                callback()
+                withoutImplicitAnimations(callback)
             }
         }
     }
@@ -116,7 +120,9 @@ internal class AnimationController {
             // Do not inherit a partially applied block or any enclosing block's settings.
             deferredCompletions.append { block(result == .finished, result == .retargeted) }
         } else {
-            block(result == .finished, result == .retargeted)
+            withoutImplicitAnimations {
+                block(result == .finished, result == .retargeted)
+            }
         }
     }
 }

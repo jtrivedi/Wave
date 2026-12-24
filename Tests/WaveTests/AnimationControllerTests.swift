@@ -392,6 +392,45 @@ final class AnimationControllerTests: XCTestCase {
         XCTAssertEqual(link.stops, 1)
     }
 
+    func testPeerValueCallbacksDoNotShareTransactionChanges() {
+        let animators = (0..<2).map { _ in SpringAnimator<CGFloat>(spring: .defaultAnimated, value: 0, target: 1) }
+        var calls = 0
+        for animator in animators {
+            animator.start()
+            animator.valueChanged = { _ in
+                calls += 1
+                XCTAssertTrue(CATransaction.disableActions())
+                XCTAssertNotEqual(CATransaction.animationDuration(), 32)
+                CATransaction.setDisableActions(false)
+                CATransaction.setAnimationDuration(32)
+            }
+        }
+        link.tick(dt)
+        XCTAssertEqual(calls, 2)
+        for animator in animators { animator.stop() }
+    }
+
+    func testPeerGroupCompletionsDoNotShareTransactionChanges() throws {
+        let layers = [CALayer(), CALayer()]
+        var calls = 0
+        for layer in layers {
+            Wave.animate(withSpring: .defaultAnimated) {
+                layer.animator.cornerRadius = 20
+            } completion: { finished, _ in
+                XCTAssertTrue(finished)
+                calls += 1
+                XCTAssertNotEqual(CATransaction.animationDuration(), 32)
+                CATransaction.setDisableActions(false)
+                CATransaction.setAnimationDuration(32)
+            }
+            let animator = try XCTUnwrap(layer.animators[.cornerRadius] as? SpringAnimator<CGFloat>)
+            animator.runningTime? += animator.settlingTime
+        }
+        withExtendedLifetime(layers) { link.tick(dt) }
+        XCTAssertEqual(calls, 2)
+        XCTAssertEqual(link.stops, 1)
+    }
+
     func testMissingInputAtNextTickCancelsWithoutStaleMomentum() {
         for clearTarget in [true, false] {
             let animator = SpringAnimator<CGFloat>(spring: .defaultAnimated, value: 0, target: 10)
@@ -445,6 +484,29 @@ final class AnimationControllerTests: XCTestCase {
     }
 
     #if os(iOS)
+    func testOneViewSetterCannotEnableActionsOnAnotherView() {
+        final class ObservedView: UIView {
+            var actionsDisabled: [Bool] = []
+            override var center: CGPoint {
+                didSet {
+                    actionsDisabled.append(CATransaction.disableActions())
+                    CATransaction.setDisableActions(false)
+                }
+            }
+        }
+        let views = [ObservedView(), ObservedView()]
+        Wave.animate(withSpring: .defaultAnimated) {
+            for view in views {
+                view.animator.center = CGPoint(x: 20, y: 20)
+            }
+        }
+        link.tick(dt)
+        for view in views {
+            XCTAssertEqual(view.actionsDisabled, [true])
+            Wave.animate(withSpring: .defaultNonAnimated) { view.animator.center = .zero }
+        }
+    }
+
     func testViewDeallocationWithRetainedProxyStopsLink() {
         var keptProxy: ViewAnimator?
         autoreleasepool {

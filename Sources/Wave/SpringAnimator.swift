@@ -65,7 +65,7 @@ public class SpringAnimator<T: SpringInterpolatable>: AnimatorProviding {
         didSet {
             guard state == .running, let old = oldValue, let new = target, old != new else { return }
             beginRun()
-            completion?(.retargeted(from: old, to: new))
+            notify(.retargeted(from: old, to: new))
         }
     }
 
@@ -91,6 +91,7 @@ public class SpringAnimator<T: SpringInterpolatable>: AnimatorProviding {
     /**
      The completion block to call when the animation either finishes, or "re-targets" to a new target value.
 
+     Wave disables implicit Core Animation actions during both `valueChanged` and `completion`.
      During `.finished`, the animator is `.ended` with zero velocity and can be restarted.
      */
     public var completion: ((_ event: Event) -> Void)?
@@ -194,6 +195,14 @@ public class SpringAnimator<T: SpringInterpolatable>: AnimatorProviding {
         }
     }
 
+    private func notify(_ event: Event) {
+        guard let completion = completion else { return }
+        // Retargets and explicit stops can happen outside a display update.
+        AnimationController.shared.withoutImplicitAnimations {
+            completion(event)
+        }
+    }
+
     private func finish(at value: T.ValueType?) {
         guard state == .running else { return }
 
@@ -206,7 +215,7 @@ public class SpringAnimator<T: SpringInterpolatable>: AnimatorProviding {
         group = nil
         removeFromOwner?()
         if let value = value {
-            completion?(.finished(at: value))
+            notify(.finished(at: value))
         }
         finishedGroup?.finish(id)
     }
