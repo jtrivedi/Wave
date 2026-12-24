@@ -32,7 +32,7 @@ public class SpringAnimator<T: SpringInterpolatable>: AnimatorProviding {
     /**
      The execution state of the animation (`inactive`, `running`, or `ended`).
      */
-    public private(set) var state: AnimatorState = .inactive
+    public internal(set) var state: AnimatorState = .inactive
 
     /**
      The spring model that determines the animation's motion.
@@ -166,19 +166,23 @@ public class SpringAnimator<T: SpringInterpolatable>: AnimatorProviding {
     public func start() {
         precondition(value != nil, "Animation must have a non-nil `value` before starting.")
         precondition(target != nil, "Animation must have a non-nil `target` before starting.")
-        startProperty(at: nil)
+        start(displayedValue: nil)
     }
 
-    func startProperty(at displayedValue: T.ValueType?) {
+    func start(displayedValue: T.ValueType?) {
         if state != .running || hasPendingEdits { beginRun() }
 
-        // Only a geometry setter can skip publishing a value already on screen.
-        if let displayedValue = displayedValue, value == displayedValue, mode == .animated,
-           spring.response > 0, !integralizeValues, (runningTime ?? 0) < settlingTime {
-            AnimationController.shared.updateScheduling(for: self)
-        } else {
-            AnimationController.shared.runPropertyAnimation(self)
+        // Geometry setters can skip the initial write when the value is already on screen.
+        let controller = AnimationController.shared
+        if displayedValue != value || integralizeValues || mode == .nonAnimated ||
+            spring.response == 0 || (runningTime ?? 0) >= settlingTime {
+            controller.withoutImplicitAnimations {
+                updateAnimation(dt: .zero)
+            }
         }
+
+        // The initial callback can stop this run or start another one.
+        controller.updateAnimationList(for: self)
     }
 
     /**
@@ -282,17 +286,12 @@ public class SpringAnimator<T: SpringInterpolatable>: AnimatorProviding {
             self.velocity = velocity
         }
         self.target = target
-        startProperty(at: displayedValue)
+        start(displayedValue: displayedValue)
     }
 
     func reset() {
         runningTime = nil
         currentVelocity = .zero
-        state = .inactive
-    }
-
-    func didUnschedule() {
-        // A completion may already have supplied the next run's velocity.
         state = .inactive
     }
 

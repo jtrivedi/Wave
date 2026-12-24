@@ -242,7 +242,7 @@ final class PropertyStartTests: XCTestCase {
         }
         let scale = try XCTUnwrap(view.animators[.scale] as? SpringAnimator<CGPoint>)
         scale.runningTime = scale.settlingTime
-        scale.startProperty(at: CGPoint(x: 1, y: 1))
+        scale.start(displayedValue: CGPoint(x: 1, y: 1))
         XCTAssertEqual(view.transform.a, 2)
         XCTAssertEqual(completions, 1)
         XCTAssertTrue(view.animators.isEmpty)

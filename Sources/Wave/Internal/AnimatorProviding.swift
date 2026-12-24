@@ -11,8 +11,7 @@ internal protocol AnimatorProviding: AnyObject {
     var id: UUID { get }
     var startID: UInt64 { get }
 
-    var state: AnimatorState { get }
+    var state: AnimatorState { get set }
 
     func updateAnimation(dt: TimeInterval, frameTarget: TimeInterval?)
-    func didUnschedule()
 }

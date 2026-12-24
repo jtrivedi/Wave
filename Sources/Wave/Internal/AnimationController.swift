@@ -28,11 +28,11 @@ internal class AnimationController {
     func updateAnimations(dt: TimeInterval, frameTarget: TimeInterval? = nil) {
         // Skip a peer that stopped and restarted during this tick. A retargeted
         // peer still needs its step, even if another spring drives it every frame.
-        let scheduled = animations.values.map { ($0, $0.startID) }
+        let frameAnimations = animations.values.map { ($0, $0.startID) }
         // The outer transaction batches all the layer changes into one commit.
         // A nested transaction keeps a callback's settings local to its animator.
         withoutImplicitAnimations {
-            for (animation, startID) in scheduled where animation.state == .running && animation.startID == startID {
+            for (animation, startID) in frameAnimations where animation.state == .running && animation.startID == startID {
                 withoutImplicitAnimations {
                     animation.updateAnimation(dt: dt, frameTarget: frameTarget)
                 }
@@ -40,8 +40,8 @@ internal class AnimationController {
         }
 
         // A later callback can restart an earlier animator or stop one that already ticked.
-        for (animation, _) in scheduled where animation.state != .running {
-            unschedule(animation)
+        for (animation, _) in frameAnimations where animation.state != .running {
+            removeAnimation(animation)
         }
         updateDisplayLink()
     }
@@ -84,27 +84,19 @@ internal class AnimationController {
         }
     }
 
-    func runPropertyAnimation(_ animation: AnimatorProviding) {
-        withoutImplicitAnimations {
-            animation.updateAnimation(dt: .zero, frameTarget: nil)
-        }
-
-        // Decide after callbacks. Even an immediate finish can start another run.
-        updateScheduling(for: animation)
-    }
-
-    func updateScheduling(for animation: AnimatorProviding) {
+    func updateAnimationList(for animation: AnimatorProviding) {
         if animation.state == .running {
             animations[animation.id] = animation
         } else {
-            unschedule(animation)
+            removeAnimation(animation)
         }
         updateDisplayLink()
     }
 
-    private func unschedule(_ animation: AnimatorProviding) {
+    private func removeAnimation(_ animation: AnimatorProviding) {
         animations.removeValue(forKey: animation.id)
-        animation.didUnschedule()
+        // A completion may already have set the next run's velocity.
+        animation.state = .inactive
     }
 
     private func updateDisplayLink() {
