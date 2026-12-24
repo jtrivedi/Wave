@@ -23,7 +23,7 @@
         <a class="header-link" href="../index.html">
           Wave
         </a>
-         (100% documented)
+         (80% documented)
       </p>
     
       <div class="header-col--secondary">
@@ -36,7 +36,7 @@
     </header>
 
     <p class="breadcrumbs">
-      <a class="breadcrumb" href="../index.html"> Reference</a>
+      <a class="breadcrumb" href="../index.html">Wave Reference</a>
       <img class="carat" src="../img/carat.png" alt=""/>
       CALayer Extension Reference
     </p>
@@ -44,6 +44,14 @@
     <div class="content-wrapper">
       <nav class="navigation">
         <ul class="nav-groups">
+          <li class="nav-group-name">
+            <a class="nav-group-name-link" href="../Guides.html">Guides</a>
+            <ul class="nav-group-tasks">
+              <li class="nav-group-task">
+                <a class="nav-group-task-link" href="../documentation.html">Documentation</a>
+              </li>
+            </ul>
+          </li>
           <li class="nav-group-name">
             <a class="nav-group-name-link" href="../Classes.html">Classes</a>
             <ul class="nav-group-tasks">
@@ -97,13 +105,10 @@
                 <a class="nav-group-task-link" href="../Extensions/CGSize.html">CGSize</a>
               </li>
               <li class="nav-group-task">
-                <a class="nav-group-task-link" href="../Extensions.html#/s:4Wave14RGBAComponentsV">RGBAComponents</a>
+                <a class="nav-group-task-link" href="../Extensions/UIColor.html">UIColor</a>
               </li>
               <li class="nav-group-task">
                 <a class="nav-group-task-link" href="../Extensions/UIView.html">UIView</a>
-              </li>
-              <li class="nav-group-task">
-                <a class="nav-group-task-link" href="../Extensions/WaveColor.html">WaveColor</a>
               </li>
             </ul>
           </li>
@@ -123,13 +128,13 @@
                 <a class="nav-group-task-link" href="../Functions.html#/s:4Wave8mapRange5value5inMin0E3Max03outF00hG04clipxx_xxxxSbtSFRzlF">mapRange(value:inMin:inMax:outMin:outMax:clip:)</a>
               </li>
               <li class="nav-group-task">
-                <a class="nav-group-task-link" href="../Functions.html#/s:4Wave7project5point8velocity16decelerationRateSo7CGPointVAG_AG12CoreGraphics7CGFloatVtF">project(point:velocity:decelerationRate:)</a>
+                <a class="nav-group-task-link" href="../Functions.html#/s:4Wave7project5point8velocity16decelerationRateSo7CGPointVAG_AG14CoreFoundation7CGFloatVtF">project(point:velocity:decelerationRate:)</a>
               </li>
               <li class="nav-group-task">
-                <a class="nav-group-task-link" href="../Functions.html#/s:4Wave7project5value8velocity16decelerationRate12CoreGraphics7CGFloatVAH_A2HtF">project(value:velocity:decelerationRate:)</a>
+                <a class="nav-group-task-link" href="../Functions.html#/s:4Wave7project5value8velocity16decelerationRate14CoreFoundation7CGFloatVAH_A2HtF">project(value:velocity:decelerationRate:)</a>
               </li>
               <li class="nav-group-task">
-                <a class="nav-group-task-link" href="../Functions.html#/s:4Wave10rubberband5value5range8interval1c12CoreGraphics7CGFloatVAI_SNyAIGA2ItF">rubberband(value:range:interval:c:)</a>
+                <a class="nav-group-task-link" href="../Functions.html#/s:4Wave10rubberband5value5range8interval1c14CoreFoundation7CGFloatVAI_SNyAIGA2ItF">rubberband(value:range:interval:c:)</a>
               </li>
             </ul>
           </li>
@@ -148,10 +153,10 @@
             <a class="nav-group-name-link" href="../Typealiases.html">Type Aliases</a>
             <ul class="nav-group-tasks">
               <li class="nav-group-task">
-                <a class="nav-group-task-link" href="../Typealiases.html#/WaveColor">WaveColor</a>
+                <a class="nav-group-task-link" href="../Typealiases.html#/s:4Wave0A5Colora">WaveColor</a>
               </li>
               <li class="nav-group-task">
-                <a class="nav-group-task-link" href="../Typealiases.html#/s:4Wave0A5Colora">WaveColor</a>
+                <a class="nav-group-task-link" href="../Typealiases.html#/s:4Wave0A6Springa">WaveSpring</a>
               </li>
             </ul>
           </li>
@@ -165,7 +170,7 @@
               <div class="declaration">
                 <div class="language">
                   
-                  <pre class="highlight swift"><code><span class="kd">public</span> <span class="kd">extension</span> <span class="kt">CALayer</span></code></pre>
+                  <pre class="highlight swift"><code><span class="kd">extension</span> <span class="kt">CALayer</span></code></pre>
 
                 </div>
               </div>
@@ -190,16 +195,16 @@
                     <section class="section">
                       <div class="pointer"></div>
                       <div class="abstract">
-                        <p>Use the <code>animator</code> property to set any animatable properties on a <code>CALayer</code> in an <code>Wave.animateWith(...)</code> animation block.</p>
+                        <p>Use the <code>animator</code> property to set any animatable properties on a <code>CALayer</code> in a <code>Wave.animate</code> block.</p>
 
 <p>Example usage:</p>
-<pre class="highlight swift"><code><span class="kt">Wave</span><span class="o">.</span><span class="nf">animateWith</span><span class="p">(</span><span class="nv">spring</span><span class="p">:</span> <span class="n">spring</span><span class="p">)</span> <span class="p">{</span>
+<pre class="highlight swift"><code><span class="kt">Wave</span><span class="o">.</span><span class="nf">animate</span><span class="p">(</span><span class="nv">withSpring</span><span class="p">:</span> <span class="n">spring</span><span class="p">)</span> <span class="p">{</span>
     <span class="n">myView</span><span class="o">.</span><span class="n">layer</span><span class="o">.</span><span class="n">animator</span><span class="o">.</span><span class="n">shadowColor</span> <span class="o">=</span> <span class="kt">UIColor</span><span class="o">.</span><span class="n">black</span><span class="o">.</span><span class="n">cgColor</span>
     <span class="n">myView</span><span class="o">.</span><span class="n">layer</span><span class="o">.</span><span class="n">animator</span><span class="o">.</span><span class="n">shadowOpacity</span> <span class="o">=</span> <span class="mf">0.3</span>
 <span class="p">}</span>
 </code></pre>
 
-<p>See <code><a href="../Classes/LayerAnimator.html">LayerAnimator</a></code> for a list of supported animatable properties on <code>UIView</code>.</p>
+<p>See <code><a href="../Classes/LayerAnimator.html">LayerAnimator</a></code> for a list of supported animatable properties on <code>CALayer</code>.</p>
 
                       </div>
                       <div class="declaration">
@@ -221,7 +226,7 @@
       </article>
     </div>
     <section class="footer">
-      <p>&copy; 2022 <a class="link" href="https://github.com/jtrivedi" target="_blank" rel="external noopener">Janum Trivedi</a>. All rights reserved. (Last updated: 2022-11-14)</p>
+      <p>&copy; 2026 <a class="link" href="https://github.com/jtrivedi" target="_blank" rel="external noopener">Janum Trivedi</a>. All rights reserved. (Last updated: 2026-12-24)</p>
       <p>Generated by <a class="link" href="https://github.com/realm/jazzy" target="_blank" rel="external noopener">jazzy ♪♫ v0.14.2</a>, a <a class="link" href="https://realm.io" target="_blank" rel="external noopener">Realm</a> project.</p>
     </section>
   </body>

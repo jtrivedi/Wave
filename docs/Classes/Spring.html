@@ -23,7 +23,7 @@
         <a class="header-link" href="../index.html">
           Wave
         </a>
-         (100% documented)
+         (80% documented)
       </p>
     
       <div class="header-col--secondary">
@@ -36,7 +36,7 @@
     </header>
 
     <p class="breadcrumbs">
-      <a class="breadcrumb" href="../index.html"> Reference</a>
+      <a class="breadcrumb" href="../index.html">Wave Reference</a>
       <img class="carat" src="../img/carat.png" alt=""/>
       Spring Class Reference
     </p>
@@ -44,6 +44,14 @@
     <div class="content-wrapper">
       <nav class="navigation">
         <ul class="nav-groups">
+          <li class="nav-group-name">
+            <a class="nav-group-name-link" href="../Guides.html">Guides</a>
+            <ul class="nav-group-tasks">
+              <li class="nav-group-task">
+                <a class="nav-group-task-link" href="../documentation.html">Documentation</a>
+              </li>
+            </ul>
+          </li>
           <li class="nav-group-name">
             <a class="nav-group-name-link" href="../Classes.html">Classes</a>
             <ul class="nav-group-tasks">
@@ -97,13 +105,10 @@
                 <a class="nav-group-task-link" href="../Extensions/CGSize.html">CGSize</a>
               </li>
               <li class="nav-group-task">
-                <a class="nav-group-task-link" href="../Extensions.html#/s:4Wave14RGBAComponentsV">RGBAComponents</a>
+                <a class="nav-group-task-link" href="../Extensions/UIColor.html">UIColor</a>
               </li>
               <li class="nav-group-task">
                 <a class="nav-group-task-link" href="../Extensions/UIView.html">UIView</a>
-              </li>
-              <li class="nav-group-task">
-                <a class="nav-group-task-link" href="../Extensions/WaveColor.html">WaveColor</a>
               </li>
             </ul>
           </li>
@@ -123,13 +128,13 @@
                 <a class="nav-group-task-link" href="../Functions.html#/s:4Wave8mapRange5value5inMin0E3Max03outF00hG04clipxx_xxxxSbtSFRzlF">mapRange(value:inMin:inMax:outMin:outMax:clip:)</a>
               </li>
               <li class="nav-group-task">
-                <a class="nav-group-task-link" href="../Functions.html#/s:4Wave7project5point8velocity16decelerationRateSo7CGPointVAG_AG12CoreGraphics7CGFloatVtF">project(point:velocity:decelerationRate:)</a>
+                <a class="nav-group-task-link" href="../Functions.html#/s:4Wave7project5point8velocity16decelerationRateSo7CGPointVAG_AG14CoreFoundation7CGFloatVtF">project(point:velocity:decelerationRate:)</a>
               </li>
               <li class="nav-group-task">
-                <a class="nav-group-task-link" href="../Functions.html#/s:4Wave7project5value8velocity16decelerationRate12CoreGraphics7CGFloatVAH_A2HtF">project(value:velocity:decelerationRate:)</a>
+                <a class="nav-group-task-link" href="../Functions.html#/s:4Wave7project5value8velocity16decelerationRate14CoreFoundation7CGFloatVAH_A2HtF">project(value:velocity:decelerationRate:)</a>
               </li>
               <li class="nav-group-task">
-                <a class="nav-group-task-link" href="../Functions.html#/s:4Wave10rubberband5value5range8interval1c12CoreGraphics7CGFloatVAI_SNyAIGA2ItF">rubberband(value:range:interval:c:)</a>
+                <a class="nav-group-task-link" href="../Functions.html#/s:4Wave10rubberband5value5range8interval1c14CoreFoundation7CGFloatVAI_SNyAIGA2ItF">rubberband(value:range:interval:c:)</a>
               </li>
             </ul>
           </li>
@@ -148,10 +153,10 @@
             <a class="nav-group-name-link" href="../Typealiases.html">Type Aliases</a>
             <ul class="nav-group-tasks">
               <li class="nav-group-task">
-                <a class="nav-group-task-link" href="../Typealiases.html#/WaveColor">WaveColor</a>
+                <a class="nav-group-task-link" href="../Typealiases.html#/s:4Wave0A5Colora">WaveColor</a>
               </li>
               <li class="nav-group-task">
-                <a class="nav-group-task-link" href="../Typealiases.html#/s:4Wave0A5Colora">WaveColor</a>
+                <a class="nav-group-task-link" href="../Typealiases.html#/s:4Wave0A6Springa">WaveSpring</a>
               </li>
             </ul>
           </li>
@@ -165,8 +170,8 @@
               <div class="declaration">
                 <div class="language">
                   
-                  <pre class="highlight swift"><code><span class="kd">public</span> <span class="kd">class</span> <span class="kt">Spring</span> <span class="p">:</span> <span class="kt">Equatable</span></code></pre>
-<pre class="highlight swift"><code><span class="kd">extension</span> <span class="kt">Spring</span><span class="p">:</span> <span class="kt">CustomStringConvertible</span></code></pre>
+                  <pre class="highlight swift"><code><span class="kd">class</span> <span class="kt">Spring</span></code></pre>
+<pre class="highlight swift"><code><span class="kd">extension</span> <span class="kt">Spring</span> <span class="p">:</span> <span class="kt">Copyable</span><span class="p">,</span> <span class="kt">CustomStringConvertible</span><span class="p">,</span> <span class="kt">Equatable</span></code></pre>
 
                 </div>
               </div>
@@ -180,22 +185,13 @@
         <section class="section">
           <div class="section-content">
             <div class="task-group">
-              <div class="task-name-container">
-                <a name="/Spring%20Properties"></a>
-                <a name="//apple_ref/swift/Section/Spring Properties" class="dashAnchor"></a>
-                <div class="section-name-container">
-                  <a class="section-name-link" href="#/Spring%20Properties"></a>
-                  <h3 class="section-name"><span>Spring Properties</span>
-</h3>
-                </div>
-              </div>
               <ul class="item-container">
                 <li class="item">
                   <div>
                     <code>
-                    <a name="/s:4Wave6SpringC12dampingRatio12CoreGraphics7CGFloatVvp"></a>
+                    <a name="/s:4Wave6SpringC12dampingRatio14CoreFoundation7CGFloatVvp"></a>
                     <a name="//apple_ref/swift/Property/dampingRatio" class="dashAnchor"></a>
-                    <a class="token" href="#/s:4Wave6SpringC12dampingRatio12CoreGraphics7CGFloatVvp">dampingRatio</a>
+                    <a class="token" href="#/s:4Wave6SpringC12dampingRatio14CoreFoundation7CGFloatVvp">dampingRatio</a>
                     </code>
                   </div>
                   <div class="height-container">
@@ -210,7 +206,7 @@
                         <h4>Declaration</h4>
                         <div class="language">
                           <p class="aside-title">Swift</p>
-                          <pre class="highlight swift"><code><span class="kd">public</span> <span class="k">let</span> <span class="nv">dampingRatio</span><span class="p">:</span> <span class="kt">CGFloat</span></code></pre>
+                          <pre class="highlight swift"><code><span class="k">let</span> <span class="nv">dampingRatio</span><span class="p">:</span> <span class="kt">CGFloat</span></code></pre>
 
                         </div>
                       </div>
@@ -220,9 +216,9 @@
                 <li class="item">
                   <div>
                     <code>
-                    <a name="/s:4Wave6SpringC8response12CoreGraphics7CGFloatVvp"></a>
+                    <a name="/s:4Wave6SpringC8response14CoreFoundation7CGFloatVvp"></a>
                     <a name="//apple_ref/swift/Property/response" class="dashAnchor"></a>
-                    <a class="token" href="#/s:4Wave6SpringC8response12CoreGraphics7CGFloatVvp">response</a>
+                    <a class="token" href="#/s:4Wave6SpringC8response14CoreFoundation7CGFloatVvp">response</a>
                     </code>
                   </div>
                   <div class="height-container">
@@ -238,7 +234,7 @@ quickly the spring animation reaches its target value.</p>
                         <h4>Declaration</h4>
                         <div class="language">
                           <p class="aside-title">Swift</p>
-                          <pre class="highlight swift"><code><span class="kd">public</span> <span class="k">let</span> <span class="nv">response</span><span class="p">:</span> <span class="kt">CGFloat</span></code></pre>
+                          <pre class="highlight swift"><code><span class="k">let</span> <span class="nv">response</span><span class="p">:</span> <span class="kt">CGFloat</span></code></pre>
 
                         </div>
                       </div>
@@ -248,9 +244,9 @@ quickly the spring animation reaches its target value.</p>
                 <li class="item">
                   <div>
                     <code>
-                    <a name="/s:4Wave6SpringC9stiffness12CoreGraphics7CGFloatVvp"></a>
+                    <a name="/s:4Wave6SpringC9stiffness14CoreFoundation7CGFloatVvp"></a>
                     <a name="//apple_ref/swift/Property/stiffness" class="dashAnchor"></a>
-                    <a class="token" href="#/s:4Wave6SpringC9stiffness12CoreGraphics7CGFloatVvp">stiffness</a>
+                    <a class="token" href="#/s:4Wave6SpringC9stiffness14CoreFoundation7CGFloatVvp">stiffness</a>
                     </code>
                   </div>
                   <div class="height-container">
@@ -258,14 +254,14 @@ quickly the spring animation reaches its target value.</p>
                     <section class="section">
                       <div class="pointer"></div>
                       <div class="abstract">
-                        <p>The spring constant <code>k</code>. Used as an alternative to <code><a href="../Classes/Spring.html#/s:4Wave6SpringC8response12CoreGraphics7CGFloatVvp">response</a></code>.</p>
+                        <p>The spring constant <code>k</code>. Used as an alternative to <code><a href="../Classes/Spring.html#/s:4Wave6SpringC8response14CoreFoundation7CGFloatVvp">response</a></code>.</p>
 
                       </div>
                       <div class="declaration">
                         <h4>Declaration</h4>
                         <div class="language">
                           <p class="aside-title">Swift</p>
-                          <pre class="highlight swift"><code><span class="kd">public</span> <span class="k">let</span> <span class="nv">stiffness</span><span class="p">:</span> <span class="kt">CGFloat</span></code></pre>
+                          <pre class="highlight swift"><code><span class="k">let</span> <span class="nv">stiffness</span><span class="p">:</span> <span class="kt">CGFloat</span></code></pre>
 
                         </div>
                       </div>
@@ -275,9 +271,9 @@ quickly the spring animation reaches its target value.</p>
                 <li class="item">
                   <div>
                     <code>
-                    <a name="/s:4Wave6SpringC4mass12CoreGraphics7CGFloatVvp"></a>
+                    <a name="/s:4Wave6SpringC4mass14CoreFoundation7CGFloatVvp"></a>
                     <a name="//apple_ref/swift/Property/mass" class="dashAnchor"></a>
-                    <a class="token" href="#/s:4Wave6SpringC4mass12CoreGraphics7CGFloatVvp">mass</a>
+                    <a class="token" href="#/s:4Wave6SpringC4mass14CoreFoundation7CGFloatVvp">mass</a>
                     </code>
                   </div>
                   <div class="height-container">
@@ -292,7 +288,7 @@ quickly the spring animation reaches its target value.</p>
                         <h4>Declaration</h4>
                         <div class="language">
                           <p class="aside-title">Swift</p>
-                          <pre class="highlight swift"><code><span class="kd">public</span> <span class="k">let</span> <span class="nv">mass</span><span class="p">:</span> <span class="kt">CGFloat</span></code></pre>
+                          <pre class="highlight swift"><code><span class="k">let</span> <span class="nv">mass</span><span class="p">:</span> <span class="kt">CGFloat</span></code></pre>
 
                         </div>
                       </div>
@@ -302,9 +298,9 @@ quickly the spring animation reaches its target value.</p>
                 <li class="item">
                   <div>
                     <code>
-                    <a name="/s:4Wave6SpringC18dampingCoefficient12CoreGraphics7CGFloatVvp"></a>
+                    <a name="/s:4Wave6SpringC18dampingCoefficient14CoreFoundation7CGFloatVvp"></a>
                     <a name="//apple_ref/swift/Property/dampingCoefficient" class="dashAnchor"></a>
-                    <a class="token" href="#/s:4Wave6SpringC18dampingCoefficient12CoreGraphics7CGFloatVvp">dampingCoefficient</a>
+                    <a class="token" href="#/s:4Wave6SpringC18dampingCoefficient14CoreFoundation7CGFloatVvp">dampingCoefficient</a>
                     </code>
                   </div>
                   <div class="height-container">
@@ -319,7 +315,7 @@ quickly the spring animation reaches its target value.</p>
                         <h4>Declaration</h4>
                         <div class="language">
                           <p class="aside-title">Swift</p>
-                          <pre class="highlight swift"><code><span class="kd">public</span> <span class="k">let</span> <span class="nv">dampingCoefficient</span><span class="p">:</span> <span class="kt">CGFloat</span></code></pre>
+                          <pre class="highlight swift"><code><span class="k">let</span> <span class="nv">dampingCoefficient</span><span class="p">:</span> <span class="kt">CGFloat</span></code></pre>
 
                         </div>
                       </div>
@@ -346,32 +342,19 @@ quickly the spring animation reaches its target value.</p>
                         <h4>Declaration</h4>
                         <div class="language">
                           <p class="aside-title">Swift</p>
-                          <pre class="highlight swift"><code><span class="kd">public</span> <span class="k">let</span> <span class="nv">settlingDuration</span><span class="p">:</span> <span class="kt">TimeInterval</span></code></pre>
+                          <pre class="highlight swift"><code><span class="k">let</span> <span class="nv">settlingDuration</span><span class="p">:</span> <span class="kt">TimeInterval</span></code></pre>
 
                         </div>
                       </div>
                     </section>
                   </div>
                 </li>
-              </ul>
-            </div>
-            <div class="task-group">
-              <div class="task-name-container">
-                <a name="/Spring%20Initialization"></a>
-                <a name="//apple_ref/swift/Section/Spring Initialization" class="dashAnchor"></a>
-                <div class="section-name-container">
-                  <a class="section-name-link" href="#/Spring%20Initialization"></a>
-                  <h3 class="section-name"><span>Spring Initialization</span>
-</h3>
-                </div>
-              </div>
-              <ul class="item-container">
                 <li class="item">
                   <div>
                     <code>
-                    <a name="/s:4Wave6SpringC12dampingRatio9stiffness4massAC12CoreGraphics7CGFloatV_A2Itcfc"></a>
-                    <a name="//apple_ref/swift/Method/init(dampingRatio:stiffness:mass:)" class="dashAnchor"></a>
-                    <a class="token" href="#/s:4Wave6SpringC12dampingRatio9stiffness4massAC12CoreGraphics7CGFloatV_A2Itcfc">init(dampingRatio:<wbr>stiffness:<wbr>mass:<wbr>)</a>
+                    <a name="/s:4Wave6SpringC12dampingRatio9stiffness4massAC14CoreFoundation7CGFloatV_A2Itcfc"></a>
+                    <a name="//apple_ref/swift/Constructor/init(dampingRatio:stiffness:mass:)" class="dashAnchor"></a>
+                    <a class="token" href="#/s:4Wave6SpringC12dampingRatio9stiffness4massAC14CoreFoundation7CGFloatV_A2Itcfc">init(dampingRatio:<wbr>stiffness:<wbr>mass:<wbr>)</a>
                     </code>
                   </div>
                   <div class="height-container">
@@ -386,7 +369,7 @@ quickly the spring animation reaches its target value.</p>
                         <h4>Declaration</h4>
                         <div class="language">
                           <p class="aside-title">Swift</p>
-                          <pre class="highlight swift"><code><span class="kd">public</span> <span class="nf">init</span><span class="p">(</span><span class="nv">dampingRatio</span><span class="p">:</span> <span class="kt">CGFloat</span><span class="p">,</span> <span class="nv">stiffness</span><span class="p">:</span> <span class="kt">CGFloat</span><span class="p">,</span> <span class="nv">mass</span><span class="p">:</span> <span class="kt">CGFloat</span> <span class="o">=</span> <span class="mf">1.0</span><span class="p">)</span></code></pre>
+                          <pre class="highlight swift"><code><span class="nf">init</span><span class="p">(</span><span class="nv">dampingRatio</span><span class="p">:</span> <span class="kt">CGFloat</span><span class="p">,</span> <span class="nv">stiffness</span><span class="p">:</span> <span class="kt">CGFloat</span><span class="p">,</span> <span class="nv">mass</span><span class="p">:</span> <span class="kt">CGFloat</span> <span class="o">=</span> <span class="mf">1.0</span><span class="p">)</span></code></pre>
 
                         </div>
                       </div>
@@ -417,8 +400,8 @@ Values closer to <code>0.0</code> (underdamped) will increase oscillation (and o
                               <td>
                                 <div>
                                   <p>Represents the spring constant, <code>k</code>. This value affects how
-quickly the spring animation reaches its target value.  Using <code><a href="../Classes/Spring.html#/s:4Wave6SpringC9stiffness12CoreGraphics7CGFloatVvp">stiffness</a></code> values is an alternative to
-configuring springs with a <code><a href="../Classes/Spring.html#/s:4Wave6SpringC8response12CoreGraphics7CGFloatVvp">response</a></code> value.</p>
+quickly the spring animation reaches its target value.  Using <code><a href="../Classes/Spring.html#/s:4Wave6SpringC9stiffness14CoreFoundation7CGFloatVvp">stiffness</a></code> values is an alternative to
+configuring springs with a <code><a href="../Classes/Spring.html#/s:4Wave6SpringC8response14CoreFoundation7CGFloatVvp">response</a></code> value.</p>
                                 </div>
                               </td>
                             </tr>
@@ -443,9 +426,9 @@ configuring springs with a <code><a href="../Classes/Spring.html#/s:4Wave6Spring
                 <li class="item">
                   <div>
                     <code>
-                    <a name="/s:4Wave6SpringC12dampingRatio8response4massAC12CoreGraphics7CGFloatV_A2Itcfc"></a>
-                    <a name="//apple_ref/swift/Method/init(dampingRatio:response:mass:)" class="dashAnchor"></a>
-                    <a class="token" href="#/s:4Wave6SpringC12dampingRatio8response4massAC12CoreGraphics7CGFloatV_A2Itcfc">init(dampingRatio:<wbr>response:<wbr>mass:<wbr>)</a>
+                    <a name="/s:4Wave6SpringC12dampingRatio8response4massAC14CoreFoundation7CGFloatV_A2Itcfc"></a>
+                    <a name="//apple_ref/swift/Constructor/init(dampingRatio:response:mass:)" class="dashAnchor"></a>
+                    <a class="token" href="#/s:4Wave6SpringC12dampingRatio8response4massAC14CoreFoundation7CGFloatV_A2Itcfc">init(dampingRatio:<wbr>response:<wbr>mass:<wbr>)</a>
                     </code>
                   </div>
                   <div class="height-container">
@@ -460,7 +443,7 @@ configuring springs with a <code><a href="../Classes/Spring.html#/s:4Wave6Spring
                         <h4>Declaration</h4>
                         <div class="language">
                           <p class="aside-title">Swift</p>
-                          <pre class="highlight swift"><code><span class="kd">public</span> <span class="nf">init</span><span class="p">(</span><span class="nv">dampingRatio</span><span class="p">:</span> <span class="kt">CGFloat</span><span class="p">,</span> <span class="nv">response</span><span class="p">:</span> <span class="kt">CGFloat</span><span class="p">,</span> <span class="nv">mass</span><span class="p">:</span> <span class="kt">CGFloat</span> <span class="o">=</span> <span class="mf">1.0</span><span class="p">)</span></code></pre>
+                          <pre class="highlight swift"><code><span class="nf">init</span><span class="p">(</span><span class="nv">dampingRatio</span><span class="p">:</span> <span class="kt">CGFloat</span><span class="p">,</span> <span class="nv">response</span><span class="p">:</span> <span class="kt">CGFloat</span><span class="p">,</span> <span class="nv">mass</span><span class="p">:</span> <span class="kt">CGFloat</span> <span class="o">=</span> <span class="mf">1.0</span><span class="p">)</span></code></pre>
 
                         </div>
                       </div>
@@ -515,19 +498,6 @@ Values closer to <code>0</code> create a very fast animation, while values close
                     </section>
                   </div>
                 </li>
-              </ul>
-            </div>
-            <div class="task-group">
-              <div class="task-name-container">
-                <a name="/Default%20Springs"></a>
-                <a name="//apple_ref/swift/Section/Default Springs" class="dashAnchor"></a>
-                <div class="section-name-container">
-                  <a class="section-name-link" href="#/Default%20Springs"></a>
-                  <h3 class="section-name"><span>Default Springs</span>
-</h3>
-                </div>
-              </div>
-              <ul class="item-container">
                 <li class="item">
                   <div>
                     <code>
@@ -548,7 +518,7 @@ Values closer to <code>0</code> create a very fast animation, while values close
                         <h4>Declaration</h4>
                         <div class="language">
                           <p class="aside-title">Swift</p>
-                          <pre class="highlight swift"><code><span class="kd">public</span> <span class="kd">static</span> <span class="k">let</span> <span class="nv">defaultInteractive</span><span class="p">:</span> <span class="kt">Spring</span></code></pre>
+                          <pre class="highlight swift"><code><span class="kd">static</span> <span class="k">let</span> <span class="nv">defaultInteractive</span><span class="p">:</span> <span class="kt">Spring</span></code></pre>
 
                         </div>
                       </div>
@@ -575,7 +545,7 @@ Values closer to <code>0</code> create a very fast animation, while values close
                         <h4>Declaration</h4>
                         <div class="language">
                           <p class="aside-title">Swift</p>
-                          <pre class="highlight swift"><code><span class="kd">public</span> <span class="kd">static</span> <span class="k">let</span> <span class="nv">defaultAnimated</span><span class="p">:</span> <span class="kt">Spring</span></code></pre>
+                          <pre class="highlight swift"><code><span class="kd">static</span> <span class="k">let</span> <span class="nv">defaultAnimated</span><span class="p">:</span> <span class="kt">Spring</span></code></pre>
 
                         </div>
                       </div>
@@ -602,32 +572,19 @@ Values closer to <code>0</code> create a very fast animation, while values close
                         <h4>Declaration</h4>
                         <div class="language">
                           <p class="aside-title">Swift</p>
-                          <pre class="highlight swift"><code><span class="kd">public</span> <span class="kd">static</span> <span class="k">let</span> <span class="nv">defaultNonAnimated</span><span class="p">:</span> <span class="kt">Spring</span></code></pre>
+                          <pre class="highlight swift"><code><span class="kd">static</span> <span class="k">let</span> <span class="nv">defaultNonAnimated</span><span class="p">:</span> <span class="kt">Spring</span></code></pre>
 
                         </div>
                       </div>
                     </section>
                   </div>
                 </li>
-              </ul>
-            </div>
-            <div class="task-group">
-              <div class="task-name-container">
-                <a name="/Equatable"></a>
-                <a name="//apple_ref/swift/Section/Equatable" class="dashAnchor"></a>
-                <div class="section-name-container">
-                  <a class="section-name-link" href="#/Equatable"></a>
-                  <h3 class="section-name"><span>Equatable</span>
-</h3>
-                </div>
-              </div>
-              <ul class="item-container">
                 <li class="item">
                   <div>
                     <code>
-                    <a name="/s:SQ2eeoiySbx_xtFZ"></a>
-                    <a name="//apple_ref/swift/Method/==(_:_:)" class="dashAnchor"></a>
-                    <a class="token" href="#/s:SQ2eeoiySbx_xtFZ">==(_:<wbr>_:<wbr>)</a>
+                    <a name="/s:4Wave6SpringC2eeoiySbAC_ACtFZ"></a>
+                    <a name="//apple_ref/swift/Function/==(_:_:)" class="dashAnchor"></a>
+                    <a class="token" href="#/s:4Wave6SpringC2eeoiySbAC_ACtFZ">==(_:<wbr>_:<wbr>)</a>
                     </code>
                   </div>
                   <div class="height-container">
@@ -635,15 +592,50 @@ Values closer to <code>0</code> create a very fast animation, while values close
                     <section class="section">
                       <div class="pointer"></div>
                       <div class="abstract">
-                        
+                        <p>Returns a Boolean value indicating whether two values are equal.</p>
+
+<p>Equality is the inverse of inequality. For any values <code>a</code> and <code>b</code>,
+<code>a == b</code> implies that <code>a != b</code> is <code>false</code>.</p>
+
                       </div>
                       <div class="declaration">
                         <h4>Declaration</h4>
                         <div class="language">
                           <p class="aside-title">Swift</p>
-                          <pre class="highlight swift"><code><span class="kd">public</span> <span class="kd">static</span> <span class="kd">func</span> <span class="o">==</span> <span class="p">(</span><span class="nv">lhs</span><span class="p">:</span> <span class="kt">Spring</span><span class="p">,</span> <span class="nv">rhs</span><span class="p">:</span> <span class="kt">Spring</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="kt">Bool</span></code></pre>
+                          <pre class="highlight swift"><code><span class="kd">static</span> <span class="kd">func</span> <span class="o">==</span> <span class="p">(</span><span class="nv">lhs</span><span class="p">:</span> <span class="kt">Spring</span><span class="p">,</span> <span class="nv">rhs</span><span class="p">:</span> <span class="kt">Spring</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="kt">Bool</span></code></pre>
 
                         </div>
+                      </div>
+                      <div>
+                        <h4>Parameters</h4>
+                        <table class="graybox">
+                          <tbody>
+                            <tr>
+                              <td>
+                                <code>
+                                <em>lhs</em>
+                                </code>
+                              </td>
+                              <td>
+                                <div>
+                                  <p>A value to compare.</p>
+                                </div>
+                              </td>
+                            </tr>
+                            <tr>
+                              <td>
+                                <code>
+                                <em>rhs</em>
+                                </code>
+                              </td>
+                              <td>
+                                <div>
+                                  <p>Another value to compare.</p>
+                                </div>
+                              </td>
+                            </tr>
+                          </tbody>
+                        </table>
                       </div>
                     </section>
                   </div>
@@ -651,9 +643,9 @@ Values closer to <code>0</code> create a very fast animation, while values close
                 <li class="item">
                   <div>
                     <code>
-                    <a name="/s:s23CustomStringConvertibleP11descriptionSSvp"></a>
+                    <a name="/s:4Wave6SpringC11descriptionSSvp"></a>
                     <a name="//apple_ref/swift/Property/description" class="dashAnchor"></a>
-                    <a class="token" href="#/s:s23CustomStringConvertibleP11descriptionSSvp">description</a>
+                    <a class="token" href="#/s:4Wave6SpringC11descriptionSSvp">description</a>
                     </code>
                   </div>
                   <div class="height-container">
@@ -661,15 +653,102 @@ Values closer to <code>0</code> create a very fast animation, while values close
                     <section class="section">
                       <div class="pointer"></div>
                       <div class="abstract">
-                        
+                        <p>A textual representation of this instance.</p>
+
+<p>Calling this property directly is discouraged. Instead, convert an
+instance of any type to a string by using the <code>String(describing:)</code>
+initializer. This initializer works with any type, and uses the custom
+<code>description</code> property for types that conform to
+<code>CustomStringConvertible</code>:</p>
+<pre class="highlight swift"><code><span class="kd">struct</span> <span class="kt">Point</span><span class="p">:</span> <span class="kt">CustomStringConvertible</span> <span class="p">{</span>
+    <span class="k">let</span> <span class="nv">x</span><span class="p">:</span> <span class="kt">Int</span><span class="p">,</span> <span class="nv">y</span><span class="p">:</span> <span class="kt">Int</span>
+
+    <span class="k">var</span> <span class="nv">description</span><span class="p">:</span> <span class="kt">String</span> <span class="p">{</span>
+        <span class="k">return</span> <span class="s">"(</span><span class="se">\(</span><span class="n">x</span><span class="se">)</span><span class="s">, </span><span class="se">\(</span><span class="n">y</span><span class="se">)</span><span class="s">)"</span>
+    <span class="p">}</span>
+<span class="p">}</span>
+
+<span class="k">let</span> <span class="nv">p</span> <span class="o">=</span> <span class="kt">Point</span><span class="p">(</span><span class="nv">x</span><span class="p">:</span> <span class="mi">21</span><span class="p">,</span> <span class="nv">y</span><span class="p">:</span> <span class="mi">30</span><span class="p">)</span>
+<span class="k">let</span> <span class="nv">s</span> <span class="o">=</span> <span class="kt">String</span><span class="p">(</span><span class="nv">describing</span><span class="p">:</span> <span class="n">p</span><span class="p">)</span>
+<span class="nf">print</span><span class="p">(</span><span class="n">s</span><span class="p">)</span>
+<span class="c1">// Prints "(21, 30)"</span>
+</code></pre>
+
+<p>The conversion of <code>p</code> to a string in the assignment to <code>s</code> uses the
+<code>Point</code> type&rsquo;s <code>description</code> property.</p>
+
                       </div>
                       <div class="declaration">
                         <h4>Declaration</h4>
                         <div class="language">
                           <p class="aside-title">Swift</p>
-                          <pre class="highlight swift"><code><span class="kd">public</span> <span class="k">var</span> <span class="nv">description</span><span class="p">:</span> <span class="kt">String</span> <span class="p">{</span> <span class="k">get</span> <span class="p">}</span></code></pre>
+                          <pre class="highlight swift"><code><span class="k">var</span> <span class="nv">description</span><span class="p">:</span> <span class="kt">String</span> <span class="p">{</span> <span class="k">get</span> <span class="p">}</span></code></pre>
 
                         </div>
+                      </div>
+                    </section>
+                  </div>
+                </li>
+                <li class="item">
+                  <div>
+                    <code>
+                    <a name="/s:SQsE2neoiySbx_xtFZ::SYNTHESIZED::s:4Wave6SpringC"></a>
+                    <a name="//apple_ref/swift/Function/!=(_:_:)" class="dashAnchor"></a>
+                    <a class="token" href="#/s:SQsE2neoiySbx_xtFZ::SYNTHESIZED::s:4Wave6SpringC">!=(_:<wbr>_:<wbr>)</a>
+                    </code>
+                  </div>
+                  <div class="height-container">
+                    <div class="pointer-container"></div>
+                    <section class="section">
+                      <div class="pointer"></div>
+                      <div class="abstract">
+                        <p>Returns a Boolean value indicating whether two values are not equal.</p>
+
+<p>Inequality is the inverse of equality. For any values <code>a</code> and <code>b</code>, <code>a != b</code>
+implies that <code>a == b</code> is <code>false</code>.</p>
+
+<p>This is the default implementation of the not-equal-to operator (<code>!=</code>)
+for any type that conforms to <code>Equatable</code>.</p>
+
+                      </div>
+                      <div class="declaration">
+                        <h4>Declaration</h4>
+                        <div class="language">
+                          <p class="aside-title">Swift</p>
+                          <pre class="highlight swift"><code><span class="kd">static</span> <span class="kd">func</span> <span class="o">!=</span> <span class="p">(</span><span class="nv">lhs</span><span class="p">:</span> <span class="k">Self</span><span class="p">,</span> <span class="nv">rhs</span><span class="p">:</span> <span class="k">Self</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="kt">Bool</span></code></pre>
+
+                        </div>
+                      </div>
+                      <div>
+                        <h4>Parameters</h4>
+                        <table class="graybox">
+                          <tbody>
+                            <tr>
+                              <td>
+                                <code>
+                                <em>lhs</em>
+                                </code>
+                              </td>
+                              <td>
+                                <div>
+                                  <p>A value to compare.</p>
+                                </div>
+                              </td>
+                            </tr>
+                            <tr>
+                              <td>
+                                <code>
+                                <em>rhs</em>
+                                </code>
+                              </td>
+                              <td>
+                                <div>
+                                  <p>Another value to compare.</p>
+                                </div>
+                              </td>
+                            </tr>
+                          </tbody>
+                        </table>
                       </div>
                     </section>
                   </div>
@@ -682,7 +761,7 @@ Values closer to <code>0</code> create a very fast animation, while values close
       </article>
     </div>
     <section class="footer">
-      <p>&copy; 2022 <a class="link" href="https://github.com/jtrivedi" target="_blank" rel="external noopener">Janum Trivedi</a>. All rights reserved. (Last updated: 2022-11-14)</p>
+      <p>&copy; 2026 <a class="link" href="https://github.com/jtrivedi" target="_blank" rel="external noopener">Janum Trivedi</a>. All rights reserved. (Last updated: 2026-12-24)</p>
       <p>Generated by <a class="link" href="https://github.com/realm/jazzy" target="_blank" rel="external noopener">jazzy ♪♫ v0.14.2</a>, a <a class="link" href="https://realm.io" target="_blank" rel="external noopener">Realm</a> project.</p>
     </section>
   </body>
