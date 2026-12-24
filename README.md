@@ -31,15 +31,15 @@ At its core, [retargeting](https://developer.apple.com/videos/play/wwdc2018/803/
 
 ### Installation
 
-Add Wave to your app's `Package.swift` file, or selecting `File -> Add Packages` in Xcode:
+In Xcode, choose **File → Add Package Dependencies** and paste the URL below. In `Package.swift`, use the same URL with your preferred version range.
 
-```swift
-.package(url: "https://github.com/jtrivedi/Wave", from: "0.3.4")
+```text
+https://github.com/jtrivedi/Wave
 ```
 
 If you clone the repo, you can run the sample app, which contains a few interactive demos to understand what Wave provides.
 
-To request frame rates above 60 Hz on supported iPhones, set `CADisableMinimumFrameDurationOnPhone` to `true` in your app’s `Info.plist`.
+To enable ProMotion animations at up to 120 Hz on supported iPhones, set `CADisableMinimumFrameDurationOnPhone` to `true` in your app’s `Info.plist`. iOS chooses the actual frame rate.
 
 ### Documentation
 
@@ -126,7 +126,7 @@ positionAnimator.start()
 
 ##### Completion Blocks
 
-A `Wave.animate` completion runs once for the whole block. `finished` is true when all its properties finish. A retarget sets `retargeted` to true instead. If a participating view or layer is released, both flags are false.
+A `Wave.animate` completion runs once for the whole block. `finished` is true when all its properties finish. A retarget sets `retargeted` to true instead. If an animated view or layer is deallocated before its animation finishes, both flags are false. The remaining animations continue.
 
 A standalone `SpringAnimator` reports `.finished(at:)` and `.retargeted(from:to:)` events.
 
