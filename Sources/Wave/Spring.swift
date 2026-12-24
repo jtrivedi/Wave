@@ -8,6 +8,9 @@
 import CoreGraphics
 import QuartzCore
 
+/// An unambiguous name for Wave's `Spring` when importing SwiftUI.
+public typealias WaveSpring = Spring
+
 /**
  `Spring` determines the timing curve and settling duration of an animation.
  
