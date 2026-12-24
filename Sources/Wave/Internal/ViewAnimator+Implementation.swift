@@ -245,21 +245,11 @@ extension ViewAnimator {
             return
         }
 
-        let animation: SpringAnimator<T>
-        if let current = current {
-            animation = current
-        } else {
-            animation = SpringAnimator(spring: settings.spring, value: initialValue, target: target)
-            animation.valueChanged = { [weak view, weak animation] value in
-                guard let view = view else {
-                    animation?.cancelPropertyAnimation()
-                    return
-                }
-                update(view, value)
-            }
-            animation.removeFromOwner = { [weak view] in
-                view?.animators.removeValue(forKey: type)
-            }
+        let animation = current ?? SpringAnimator<T>(spring: settings.spring, value: initialValue, target: target)
+        if current == nil {
+            animation.setPropertyCallbacks(for: view, update: update, onFinish: { view in
+                view.animators.removeValue(forKey: type)
+            })
             view.animators[type] = animation
         }
         animation.animate(to: target, with: settings, velocity: velocity, displayedValue: currentValue)

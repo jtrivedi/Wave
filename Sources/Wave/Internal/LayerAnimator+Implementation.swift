@@ -192,21 +192,11 @@ extension LayerAnimator {
             return
         }
 
-        let animation: SpringAnimator<T>
-        if let current = current {
-            animation = current
-        } else {
-            animation = SpringAnimator(spring: settings.spring, value: initialValue, target: target)
-            animation.valueChanged = { [weak layer, weak animation] value in
-                guard let layer = layer else {
-                    animation?.cancelPropertyAnimation()
-                    return
-                }
-                update(layer, value)
-            }
-            animation.removeFromOwner = { [weak layer] in
-                layer?.animators.removeValue(forKey: type)
-            }
+        let animation = current ?? SpringAnimator<T>(spring: settings.spring, value: initialValue, target: target)
+        if current == nil {
+            animation.setPropertyCallbacks(for: layer, update: update, onFinish: { layer in
+                layer.animators.removeValue(forKey: type)
+            })
             layer.animators[type] = animation
         }
         animation.animate(to: target, with: settings)

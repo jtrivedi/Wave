@@ -114,7 +114,7 @@ public class SpringAnimator<T: SpringInterpolatable>: AnimatorProviding {
     private var currentVelocity: T.VelocityType
     private var hasPendingEdits = false
 
-    var removeFromOwner: (() -> Void)?
+    private var removeFromOwner: (() -> Void)?
     private var group: AnimationController.AnimationGroup?
 
     // Settlement and motion use the same elapsed time, even if the display skips a refresh.
@@ -229,7 +229,27 @@ public class SpringAnimator<T: SpringInterpolatable>: AnimatorProviding {
         spring.settlingDuration
     }
 
-    func cancelPropertyAnimation() {
+    // The controller can keep a spring alive longer than its view or layer.
+    func setPropertyCallbacks<Owner: AnyObject>(
+        for owner: Owner,
+        update: @escaping (Owner, T.ValueType) -> Void,
+        onFinish: @escaping (Owner) -> Void
+    ) {
+        valueChanged = { [weak owner, weak self] value in
+            guard let owner = owner else {
+                self?.cancelPropertyAnimation()
+                return
+            }
+            update(owner, value)
+        }
+
+        // Retargeting keeps the same spring in the owner's dictionary.
+        removeFromOwner = { [weak owner] in
+            if let owner = owner { onFinish(owner) }
+        }
+    }
+
+    private func cancelPropertyAnimation() {
         let cancelledGroup = group
         group = nil
         reset()
