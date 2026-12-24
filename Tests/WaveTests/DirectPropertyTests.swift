@@ -194,6 +194,29 @@ final class DirectPropertyTests: XCTestCase {
         XCTAssertTrue(view.animators.isEmpty)
     }
 
+    func testStaticBackgroundReplacesDynamicColorWithMatchingLightAppearance() {
+        let dynamic = UIColor { $0.userInterfaceStyle == .dark ? .blue : .red }
+        let dark = UITraitCollection(userInterfaceStyle: .dark)
+        for inBlock in [false, true] {
+            let view = UIView()
+            UITraitCollection(userInterfaceStyle: .light).performAsCurrent {
+                view.backgroundColor = dynamic
+                XCTAssertEqual(view.backgroundColor?.resolvedColor(with: dark), .blue)
+                if inBlock {
+                    var completed = false
+                    Wave.animate(withSpring: .defaultAnimated) {
+                        view.animator.backgroundColor = .red
+                    } completion: { finished, _ in completed = finished }
+                    XCTAssertTrue(completed)
+                } else {
+                    view.animator.backgroundColor = .red
+                }
+            }
+            XCTAssertEqual(view.backgroundColor?.resolvedColor(with: dark).rgbaComponents, UIColor.red.rgbaComponents)
+            XCTAssertTrue(view.animators.isEmpty)
+        }
+    }
+
     func testImplicitViewWritesDoNotRepeatThePropertyLookup() {
         func reads(explicit: Bool) -> Int {
             let view = ObservedView()

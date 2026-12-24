@@ -103,9 +103,22 @@ extension ViewAnimator {
             }
         }
         set {
-            let initial = (view.backgroundColor ?? .clear).rgbaComponents
-            let previous = runningBackgroundColorAnimator?.target ?? initial
+            let existing = view.backgroundColor ?? .clear
+            let initial = existing.rgbaComponents
+            let running = runningBackgroundColorAnimator
+            let previous = running?.target ?? initial
             let target = previous.target(for: newValue)
+
+            // Equal components need no interpolation. A dynamic color can still
+            // change on the next appearance switch unless we replace it now.
+            if running == nil, initial == target {
+                guard existing != newValue else { return }
+                let resolved = target.uiColor
+                if existing != resolved {
+                    AnimationController.shared.applyChanges { view.backgroundColor = resolved }
+                }
+                return
+            }
 
             animate(.backgroundColor, from: initial, to: target) { view, components in
                 view.backgroundColor = components.uiColor
