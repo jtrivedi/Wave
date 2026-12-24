@@ -104,10 +104,7 @@ internal class AnimationController {
 
     private func unschedule(_ animation: AnimatorProviding) {
         animations.removeValue(forKey: animation.id)
-        if animation.state == .ended {
-            // The caller may have assigned the next run's velocity in the completion.
-            animation.reset(preservingVelocity: true)
-        }
+        animation.didUnschedule()
     }
 
     private func updateDisplayLink() {
