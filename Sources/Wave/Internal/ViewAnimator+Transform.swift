@@ -8,10 +8,12 @@ import UIKit
 
 extension ViewAnimator {
     struct AffineComponents {
-        var scale: CGPoint
-        var rotation: CGFloat = 0
+        var scale: CGPoint { didSet { scaleFromMatrix = false } }
+        var rotation: CGFloat = 0 { didSet { rotationFromMatrix = false } }
+        private var scaleFromMatrix = true
+        private var rotationFromMatrix = true
         private var skew: CGFloat = 0
-        private var collapsedProjection: CGFloat = 0
+        private var parallelRatio: CGFloat = 0
 
         init(_ matrix: CGAffineTransform) {
             let (a, b, c, d) = (matrix.a, matrix.b, matrix.c, matrix.d)
@@ -39,19 +41,33 @@ extension ViewAnimator {
             let projection = cosAngle * c + sinAngle * d
             let tolerance = 8 * CGFloat.ulpOfOne * y
             if abs(height) <= tolerance {
-                // Parallel axes have no finite skew factor. Preserve the
-                // projection itself so rotation can still turn both axes.
+                // Parallel axes have no finite skew factor. Express the second
+                // axis as a multiple of the first so they scale to zero together.
                 scale.y = 0
-                collapsedProjection = projection
+                parallelRatio = projection / scale.x
             } else {
                 scale.y = height
                 if abs(projection) > tolerance { skew = projection / height }
             }
         }
 
+        // Recovering a component from a matrix can cost a few ULPs. Changing
+        // the other component leaves that rounding error in the cached value.
+        private func matches(_ value: CGFloat, _ target: CGFloat) -> Bool {
+            abs(value - target) <= 4 * max(value.ulp, target.ulp)
+        }
+
+        func matchesScale(_ target: CGPoint) -> Bool {
+            scaleFromMatrix && matches(scale.x, target.x) && matches(scale.y, target.y)
+        }
+
+        func matchesRotation(_ target: CGFloat) -> Bool {
+            rotationFromMatrix && matches(rotation, target)
+        }
+
         func transform(tx: CGFloat, ty: CGFloat) -> CGAffineTransform {
             // A local point is scaled, skewed, rotated, then translated.
-            let shear = skew * scale.y + collapsedProjection
+            let shear = skew * scale.y + parallelRatio * scale.x
             var result = CGAffineTransform(a: scale.x, b: 0, c: shear, d: scale.y, tx: 0, ty: 0)
             if rotation != 0 {
                 result = result.concatenating(CGAffineTransform(rotationAngle: rotation))

@@ -72,6 +72,50 @@ final class AffineTransformTests: XCTestCase {
         }
     }
 
+    func testReassigningExternalRotationAndScaleFinishesImmediately() {
+        // atan2 and hypot can each round-trip a component one ULP away.
+        for radians: CGFloat in [.pi / 4, 0.3] {
+            let view = UIView()
+            let original = CGAffineTransform(rotationAngle: radians)
+            view.transform = original
+            var completions = 0
+            Wave.animate(withSpring: .defaultAnimated) {
+                view.animator.rotation = radians
+                view.animator.scale = CGPoint(x: 1, y: 1)
+            } completion: { finished, retargeted in
+                XCTAssertTrue(finished)
+                XCTAssertFalse(retargeted)
+                completions += 1
+            }
+            XCTAssertNil(view.animators[.rotation])
+            XCTAssertNil(view.animators[.scale])
+            XCTAssertEqual(completions, 1)
+            XCTAssertEqual(view.transform, original)
+        }
+    }
+
+    func testEditingOneComponentPreservesRoundingToleranceOnlyForTheOther() {
+        let view = UIView()
+        view.transform = CGAffineTransform(rotationAngle: .pi / 4)
+        view.animator.scale = scale
+        Wave.animate(withSpring: .defaultAnimated) { view.animator.rotation = .pi / 4 }
+        XCTAssertTrue(view.animators.isEmpty)
+
+        // Explicit Wave values are exact, even when the difference is one ULP.
+        view.animator.scale.x = scale.x.nextUp
+        XCTAssertEqual(view.animator.scale.x, scale.x.nextUp)
+    }
+
+    func testRotationRoundingDoesNotSuppressAnActiveOverride() {
+        let view = UIView()
+        view.transform = CGAffineTransform(rotationAngle: .pi / 4)
+        Wave.animate(withSpring: .defaultAnimated) { view.animator.rotation = .pi }
+        XCTAssertNotNil(view.animators[.rotation])
+        Wave.animate(withSpring: .defaultNonAnimated) { view.animator.rotation = .pi / 4 }
+        XCTAssertNil(view.animators[.rotation])
+        XCTAssertEqual(view.animator.rotation, .pi / 4)
+    }
+
     func testRotationSurvivesZeroScaleAndTranslation() {
         let view = UIView()
         view.animator.scale = .zero
@@ -110,6 +154,27 @@ final class AffineTransformTests: XCTestCase {
         view.transform = CGAffineTransform(a: 0, b: 2, c: 0, d: -3, tx: 8, ty: 9)
         view.animator.rotation = 0
         XCTAssertEqual(view.transform, CGAffineTransform(a: 2, b: 0, c: -3, d: 0, tx: 8, ty: 9))
+    }
+
+    func testZeroScaleCollapsesBothParallelAxes() {
+        let view = UIView()
+        view.transform = CGAffineTransform(a: 0, b: 2, c: 0, d: -3, tx: 8, ty: 9)
+        view.animator.scale = .zero
+        XCTAssertEqual(view.transform, CGAffineTransform(a: 0, b: 0, c: 0, d: 0, tx: 8, ty: 9))
+    }
+
+    func testParallelAxesShrinkTogetherDuringAnimation() throws {
+        let view = UIView()
+        view.transform = CGAffineTransform(a: 0, b: 2, c: 0, d: -3, tx: 8, ty: 9)
+        Wave.animate(withSpring: .defaultAnimated) { view.animator.scale = .zero }
+        let scaling = try XCTUnwrap(view.animators[.scale] as? SpringAnimator<CGPoint>)
+        AnimationController.shared.updateAnimations(dt: dt)
+        XCTAssertGreaterThan(view.transform.b, 0)
+        XCTAssertLessThan(view.transform.b, 2)
+        XCTAssertEqual(view.transform.d, -1.5 * view.transform.b, accuracy: 1e-10)
+        scaling.runningTime = scaling.settlingTime
+        AnimationController.shared.updateAnimations(dt: dt)
+        XCTAssertEqual(view.transform, CGAffineTransform(a: 0, b: 0, c: 0, d: 0, tx: 8, ty: 9))
     }
 
     func testConcurrentSpringsComposeDisplayedValuesAndCompleteTogether() throws {

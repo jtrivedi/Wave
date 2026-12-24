@@ -204,7 +204,9 @@ extension ViewAnimator {
             runningScaleAnimator?.target ?? components(of: view.transform).scale
         }
         set {
-            let initialValue = components(of: view.transform).scale
+            let current = components(of: view.transform)
+            if current.matchesScale(newValue), runningScaleAnimator == nil { return }
+            let initialValue = current.scale
             // Negative components are clamped by the setter, so they still require a write.
             let currentScale = initialValue.x >= 0 && initialValue.y >= 0 ? initialValue : nil
             animate(.scale, from: initialValue, to: newValue, currentValue: currentScale) { view, value in
@@ -218,7 +220,9 @@ extension ViewAnimator {
             runningRotationAnimator?.target ?? components(of: view.transform).rotation
         }
         set {
-            let angle = components(of: view.transform).rotation
+            let current = components(of: view.transform)
+            if current.matchesRotation(newValue), runningRotationAnimator == nil { return }
+            let angle = current.rotation
             animate(.rotation, from: angle, to: newValue, currentValue: angle) { view, value in
                 view.animator.updateTransform { $0.rotation = value }
             }
