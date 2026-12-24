@@ -200,8 +200,12 @@
 <p><img src="./Assets/Retargeting.gif" alt="Demo"></p>
 <h3 id='installation' class='heading'>Installation</h3>
 
-<p>In Xcode, choose <strong>File → Add Package Dependencies</strong> and paste the URL below. In <code>Package.swift</code>, use the same URL with your preferred version range.</p>
+<p>In Xcode, choose <strong>File → Add Package Dependencies</strong> and paste the URL below.</p>
 <pre class="highlight plaintext"><code>https://github.com/jtrivedi/Wave
+</code></pre>
+
+<p>In <code>Package.swift</code>, add Wave to your package’s <code>dependencies</code> array.</p>
+<pre class="highlight swift"><code><span class="o">.</span><span class="nf">package</span><span class="p">(</span><span class="nv">url</span><span class="p">:</span> <span class="s">"https://github.com/jtrivedi/Wave"</span><span class="p">,</span> <span class="nv">from</span><span class="p">:</span> <span class="s">"0.4.0"</span><span class="p">)</span>
 </code></pre>
 
 <p>If you clone the repo, you can run the sample app, which contains a few interactive demos to understand what Wave provides.</p>

@@ -40,7 +40,7 @@ https://github.com/jtrivedi/Wave
 In `Package.swift`, add Wave to your package’s `dependencies` array.
 
 ```swift
-.package(url: "https://github.com/jtrivedi/Wave", from: "0.3.4")
+.package(url: "https://github.com/jtrivedi/Wave", from: "0.4.0")
 ```
 
 If you clone the repo, you can run the sample app, which contains a few interactive demos to understand what Wave provides.
