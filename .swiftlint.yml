@@ -1,3 +1,7 @@
 disabled_rules:
   - identifier_name
   - line_length
+
+excluded:
+  - .build
+  - DerivedData
