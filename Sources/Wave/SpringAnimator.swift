@@ -209,7 +209,7 @@ public class SpringAnimator<T: SpringInterpolatable>: AnimatorProviding {
         // The completion can start the next run synchronously. Finish this one first.
         runningTime = nil
         currentVelocity = .zero
-        self.state = .ended
+        state = .ended
 
         let finishedGroup = group
         group = nil
@@ -218,6 +218,18 @@ public class SpringAnimator<T: SpringInterpolatable>: AnimatorProviding {
             notify(.finished(at: value))
         }
         finishedGroup?.finish(id)
+    }
+
+    // A missing input or owner cancels the run without a .finished event.
+    func cancel() {
+        runningTime = nil
+        currentVelocity = .zero
+        state = .inactive
+
+        let cancelledGroup = group
+        group = nil
+        removeFromOwner?()
+        cancelledGroup?.cancel()
     }
 
     /**
@@ -237,7 +249,7 @@ public class SpringAnimator<T: SpringInterpolatable>: AnimatorProviding {
     ) {
         valueChanged = { [weak owner, weak self] value in
             guard let owner = owner else {
-                self?.cancelPropertyAnimation()
+                self?.cancel()
                 return
             }
             update(owner, value)
@@ -247,13 +259,6 @@ public class SpringAnimator<T: SpringInterpolatable>: AnimatorProviding {
         removeFromOwner = { [weak owner] in
             if let owner = owner { onFinish(owner) }
         }
-    }
-
-    private func cancelPropertyAnimation() {
-        let cancelledGroup = group
-        group = nil
-        reset()
-        cancelledGroup?.cancel()
     }
 
     func animate(
@@ -282,12 +287,6 @@ public class SpringAnimator<T: SpringInterpolatable>: AnimatorProviding {
         start(displayedValue: displayedValue)
     }
 
-    func reset() {
-        runningTime = nil
-        currentVelocity = .zero
-        state = .inactive
-    }
-
     // The first frame uses the display interval. Later frames include any missed refreshes.
     private func frameDuration(dt: TimeInterval, frameTarget: TimeInterval?) -> TimeInterval? {
         guard dt.isFinite, dt >= 0 else { return nil }
@@ -306,7 +305,7 @@ public class SpringAnimator<T: SpringInterpolatable>: AnimatorProviding {
 
     func updateAnimation(dt: TimeInterval, frameTarget: TimeInterval? = nil) {
         guard var position = value, let target = target else {
-            reset()
+            cancel()
             return
         }
 

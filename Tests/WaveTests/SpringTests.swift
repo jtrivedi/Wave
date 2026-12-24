@@ -305,7 +305,7 @@ final class SpringTests: XCTestCase {
 
         XCTAssertEqual(animator.state, .inactive)
         XCTAssertEqual(animator.velocity, 24)
-        animator.reset()
+        animator.cancel()
         XCTAssertEqual(animator.velocity, .zero)
     }
 

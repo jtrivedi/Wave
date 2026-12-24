@@ -89,12 +89,12 @@ final class AnimationControllerTests: XCTestCase {
         XCTAssertEqual(controller.scheduledAnimationCount, 0)
     }
 
-    func testResetCannotReviveAnAnimatorOnTheNextTick() {
+    func testCancelledAnimatorStaysInactiveOnTheNextTick() {
         let animator = SpringAnimator<CGFloat>(spring: .defaultAnimated, value: 0, target: 1)
         var count = 0
         animator.valueChanged = { _ in count += 1 }
         animator.start()
-        animator.reset()
+        animator.cancel()
         link.tick(dt)
 
         XCTAssertEqual(count, 1)

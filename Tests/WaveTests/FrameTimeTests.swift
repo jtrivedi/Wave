@@ -110,12 +110,12 @@ final class FrameTimeTests: XCTestCase {
         }
     }
 
-    func testResetDoesNotInheritPreviousClock() {
+    func testRestartAfterCancellationDoesNotInheritPreviousClock() {
         let animator = makeAnimator()
         let dt = 1.0 / 60
         animator.updateAnimation(dt: dt, frameTarget: 1000)
         animator.updateAnimation(dt: dt, frameTarget: 1000.2)
-        animator.reset()
+        animator.cancel()
         animator.value = start
         animator.velocity = speed
         animator.updateAnimation(dt: dt, frameTarget: 1100)
