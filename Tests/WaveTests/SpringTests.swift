@@ -57,6 +57,30 @@ final class SpringTests: XCTestCase {
         XCTAssertEqual(zeroResponseSpring.settlingDuration, 1.0)
     }
 
+    func testAnimationModeSelectsSpring() {
+        let spring = Spring(dampingRatio: 0.8, response: 0.41)
+        let controller = AnimationController.shared
+
+        Wave.animate(withSpring: spring, mode: .nonAnimated) {
+            XCTAssertEqual(controller.currentAnimationParameters?.spring, .defaultNonAnimated)
+        }
+
+        Wave.animate(withSpring: spring) {
+            XCTAssertEqual(controller.currentAnimationParameters?.spring, spring)
+        }
+    }
+
+    func testNonAnimatedStartPublishesSynchronously() {
+        let animator = SpringAnimator<CGFloat>(spring: .defaultNonAnimated, value: 0, target: 1)
+        var values: [CGFloat] = []
+        animator.valueChanged = { values.append($0) }
+
+        let start: () -> Void = animator.start
+        start()
+
+        XCTAssertEqual(values, [1])
+    }
+
     func testResponseDuration() throws {
         let tightSpring = Spring(dampingRatio: 1.0, response: 0.2)
         let looseSpring = Spring(dampingRatio: 1.0, response: 0.8)

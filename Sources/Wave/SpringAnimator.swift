@@ -134,26 +134,13 @@ public class SpringAnimator<T: SpringInterpolatable>: AnimatorProviding {
     }
 
     /**
-     Starts the animation (if not already running) with an optional delay.
-     
-     - parameter delay: The amount of time (measured in seconds) to wait before starting the animation.
+     Starts the animation (if not already running).
      */
-    public func start(afterDelay delay: TimeInterval = 0) {
+    public func start() {
         precondition(value != nil, "Animation must have a non-nil `value` before starting.")
         precondition(target != nil, "Animation must have a non-nil `target` before starting.")
-        precondition(delay >= 0, "`delay` must be greater or equal to zero.")
 
-        let start = {
-            AnimationController.shared.runPropertyAnimation(self)
-        }
-
-        if delay == .zero {
-            start()
-        } else {
-            DispatchQueue.main.asyncAfter(deadline: .now() + delay) {
-                start()
-            }
-        }
+        AnimationController.shared.runPropertyAnimation(self)
     }
 
     /**
