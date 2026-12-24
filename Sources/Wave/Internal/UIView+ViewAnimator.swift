@@ -14,11 +14,11 @@ private var ViewAnimationsAssociatedObjectHandle: UInt8 = 1 << 5
 extension UIView {
 
     /**
-     Use the `animator` property to set any animatable properties on a `UIView` in an ``Wave.animateWith(...)`` animation block.
+     Use the `animator` property to set any animatable properties on a `UIView` in a `Wave.animate` block.
      
      Example usage:
      ```
-     Wave.animateWith(spring: spring) {
+     Wave.animate(withSpring: spring) {
         myView.animator.center = CGPoint(x: 100, y: 100)
         myView.animator.alpha = 0.5
      }
