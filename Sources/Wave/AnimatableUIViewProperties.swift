@@ -47,10 +47,27 @@ public class ViewAnimator {
 
     // MARK: - Public
 
-    /// The bounds of the attached `UIView`.
+    /// The bounds of the attached `UIView`. Reads include the targets of running animations.
+    /// Outside a Wave block, editing `bounds.size` leaves the visible origin in place,
+    /// and editing `bounds.origin` leaves the visible size in place. Both springs keep running.
     public var bounds: CGRect {
         get { _bounds }
         set { _bounds = newValue }
+        _modify {
+            // Swift normally writes the entire CGRect back after a component edit.
+            // Keep the target-based behavior in blocks, where assignments can stop springs.
+            if AnimationController.shared.currentAnimationParameters != nil {
+                yield &_bounds
+                return
+            }
+            let before = view.bounds
+            var edited = before
+            defer {
+                if edited.size != before.size { boundsSize = edited.size }
+                if edited.origin != before.origin { boundsOrigin = edited.origin }
+            }
+            yield &edited
+        }
     }
 
     /// The frame of the attached `UIView`.

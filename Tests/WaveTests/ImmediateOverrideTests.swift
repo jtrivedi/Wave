@@ -109,6 +109,40 @@ final class ImmediateOverrideTests: XCTestCase {
         XCTAssertTrue(view.animators.isEmpty)
     }
 
+    func testDirectBoundsSizeEditPreservesMovingOrigin() {
+        let view = UIView(frame: CGRect(x: 0, y: 0, width: 100, height: 100))
+        let target = CGPoint(x: 70, y: 80)
+        Wave.animate(withSpring: .defaultAnimated) { view.animator.bounds.origin = target }
+        AnimationController.shared.updateAnimations(dt: dt)
+        let origin = view.bounds.origin
+
+        let size = CGSize(width: 300, height: 300)
+        view.animator.bounds.size = size
+        XCTAssertEqual(view.bounds, CGRect(origin: origin, size: size))
+        XCTAssertEqual(view.animator.bounds.origin, target)
+        AnimationController.shared.updateAnimations(dt: dt)
+        XCTAssertGreaterThan(view.bounds.origin.x, origin.x)
+        XCTAssertLessThan(view.bounds.origin.x, target.x)
+        Wave.animate(withSpring: .defaultNonAnimated) { view.animator.bounds = .zero }
+    }
+
+    func testDirectBoundsOriginEditPreservesMovingSize() {
+        let view = UIView(frame: CGRect(x: 0, y: 0, width: 80, height: 80))
+        let target = CGSize(width: 240, height: 240)
+        Wave.animate(withSpring: .defaultAnimated) { view.animator.bounds.size = target }
+        AnimationController.shared.updateAnimations(dt: dt)
+        let size = view.bounds.size
+
+        let origin = CGPoint(x: 20, y: 30)
+        view.animator.bounds.origin = origin
+        XCTAssertEqual(view.bounds, CGRect(origin: origin, size: size))
+        XCTAssertEqual(view.animator.bounds.size, target)
+        AnimationController.shared.updateAnimations(dt: dt)
+        XCTAssertGreaterThan(view.bounds.width, size.width)
+        XCTAssertLessThan(view.bounds.width, target.width)
+        Wave.animate(withSpring: .defaultNonAnimated) { view.animator.bounds = .zero }
+    }
+
     func testPositionAndBoundsCanSnapToTheirCurrentTargets() {
         let point = CGPoint(x: 80, y: 120)
         let rect = CGRect(x: 25, y: 40, width: 60, height: 80)
