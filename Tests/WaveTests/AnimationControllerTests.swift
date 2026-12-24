@@ -258,6 +258,140 @@ final class AnimationControllerTests: XCTestCase {
         b.valueChanged = nil
     }
 
+    func testRepeatedClearKeepsTheOriginalFadeAndStaysIdleAfterwards() {
+        let layer = CALayer()
+        let red = WaveColor.red.cgColor
+        layer.backgroundColor = red
+        layer.borderColor = red
+        layer.shadowColor = red
+        #if os(iOS)
+        let view = UIView()
+        view.backgroundColor = .red
+        #endif
+        func clear() {
+            layer.animator.backgroundColor = WaveColor.clear.cgColor
+            layer.animator.borderColor = WaveColor.clear.cgColor
+            layer.animator.shadowColor = WaveColor.clear.cgColor
+            #if os(iOS)
+            view.animator.backgroundColor = .clear
+            #endif
+        }
+        var results = [Bool]()
+        Wave.animate(withSpring: .defaultInteractive, animations: clear) { finished, _ in
+            results.append(finished)
+        }
+        link.tick(dt)
+        for _ in 0..<60 {
+            Wave.animate(withSpring: .defaultInteractive, animations: clear)
+            link.tick(dt)
+        }
+
+        XCTAssertEqual(results, [true])
+        XCTAssertEqual(link.starts, 1)
+        XCTAssertEqual(link.stops, 1)
+        XCTAssertEqual(controller.scheduledAnimationCount, 0)
+
+        // An explicit snap still interrupts a fade to the same color.
+        layer.backgroundColor = red
+        Wave.animate(withSpring: .defaultInteractive, animations: clear)
+        link.tick(dt)
+        Wave.animate(withSpring: .defaultNonAnimated, animations: clear)
+        XCTAssertEqual(controller.scheduledAnimationCount, 0)
+        XCTAssertEqual(layer.backgroundColor?.alpha, 0)
+    }
+
+    func testUnchangedOpacityUsesLayerPrecisionWithoutWakingTheLink() {
+        let layer = CALayer()
+        layer.opacity = 0.3
+        layer.shadowOpacity = 0.3
+        #if os(iOS)
+        let view = UIView()
+        view.alpha = 0.3
+        #endif
+        var completed = false
+        Wave.animate(withSpring: .defaultAnimated) {
+            layer.animator.opacity = 0.3
+            layer.animator.shadowOpacity = 0.3
+            #if os(iOS)
+            view.animator.alpha = 0.3
+            #endif
+        } completion: { finished, _ in
+            completed = finished
+        }
+        XCTAssertTrue(completed)
+        XCTAssertEqual(link.starts, 0)
+        XCTAssertEqual(controller.scheduledAnimationCount, 0)
+
+        let next = CGFloat(layer.opacity.nextUp)
+        Wave.animate(withSpring: .defaultAnimated) { layer.animator.opacity = next }
+        XCTAssertEqual(controller.scheduledAnimationCount, 1)
+        Wave.animate(withSpring: .defaultNonAnimated) { layer.animator.opacity = next }
+        XCTAssertEqual(CGFloat(layer.opacity), next)
+        XCTAssertEqual(controller.scheduledAnimationCount, 0)
+    }
+
+    func testLayerDeallocationCancelsUndampedMotionAndReleasesCompletion() {
+        final class Token {}
+        weak var owner: CALayer?
+        weak var heldToken: Token?
+        weak var motion: SpringAnimator<CGFloat>?
+        var callbacks = 0
+        autoreleasepool {
+            let layer = CALayer()
+            owner = layer
+            let token = Token()
+            heldToken = token
+            Wave.animate(withSpring: Spring(dampingRatio: 0, response: 1)) {
+                layer.animator.cornerRadius = 10
+                layer.animator.opacity = 0.5
+            } completion: { [token] finished, retargeted in
+                _ = token
+                XCTAssertFalse(finished)
+                XCTAssertFalse(retargeted)
+                callbacks += 1
+            }
+            motion = layer.animators[.cornerRadius] as? SpringAnimator<CGFloat>
+            XCTAssertEqual(controller.scheduledAnimationCount, 2)
+        }
+        XCTAssertNil(owner)
+        XCTAssertNotNil(heldToken)
+        XCTAssertNotNil(motion)
+        link.tick(dt)
+        XCTAssertNil(motion)
+        XCTAssertNil(heldToken)
+        XCTAssertEqual(callbacks, 1)
+        XCTAssertEqual(controller.scheduledAnimationCount, 0)
+        XCTAssertEqual(link.stops, 1)
+    }
+
+    func testLossOfOneOwnerLeavesSurvivingPropertiesRunning() {
+        let survivor = CALayer()
+        var keptProxy: LayerAnimator?
+        var cancellations = 0
+        autoreleasepool {
+            let layer = CALayer()
+            keptProxy = layer.animator
+            Wave.animate(withSpring: .defaultAnimated) {
+                layer.animator.cornerRadius = 10
+                survivor.animator.shadowRadius = 20
+            } completion: { finished, retargeted in
+                XCTAssertFalse(finished)
+                XCTAssertFalse(retargeted)
+                cancellations += 1
+            }
+        }
+        XCTAssertNil(keptProxy?.layer)
+        withExtendedLifetime(keptProxy) { link.tick(dt) }
+        XCTAssertEqual(cancellations, 1)
+        XCTAssertEqual(controller.scheduledAnimationCount, 1)
+        XCTAssertTrue(link.isRunning)
+        for _ in 0...Int(Spring.defaultAnimated.settlingDuration / dt) { link.tick(dt) }
+        XCTAssertEqual(survivor.shadowRadius, 20)
+        XCTAssertTrue(survivor.animators.isEmpty)
+        XCTAssertEqual(cancellations, 1)
+        XCTAssertEqual(link.stops, 1)
+    }
+
     func testMissingInputAtNextTickCancelsWithoutStaleMomentum() {
         for clearTarget in [true, false] {
             let animator = SpringAnimator<CGFloat>(spring: .defaultAnimated, value: 0, target: 10)
@@ -309,6 +443,78 @@ final class AnimationControllerTests: XCTestCase {
         XCTAssertEqual(link.starts, 1)
         XCTAssertEqual(link.stops, 1)
     }
+
+    #if os(iOS)
+    func testViewDeallocationWithRetainedProxyStopsLink() {
+        var keptProxy: ViewAnimator?
+        autoreleasepool {
+            let view = UIView()
+            keptProxy = view.animator
+            Wave.animate(withSpring: .defaultAnimated) {
+                view.animator.center = CGPoint(x: 30, y: 40)
+                view.animator.scale = CGPoint(x: 2, y: 2)
+            }
+        }
+        XCTAssertNil(keptProxy?.view)
+        withExtendedLifetime(keptProxy) { link.tick(dt) }
+        XCTAssertEqual(controller.scheduledAnimationCount, 0)
+        XCTAssertEqual(link.stops, 1)
+    }
+
+    func testExplicitAndImplicitWritesNeverStartTheLink() {
+        let view = UIView()
+        var completions = 0
+        for index in 1...20 {
+            let point = CGPoint(x: index, y: index)
+            view.animator.center = point
+            XCTAssertEqual(view.center, point)
+            Wave.animate(withSpring: .defaultAnimated, mode: .nonAnimated) {
+                view.animator.center = .zero
+                view.layer.animator.cornerRadius = CGFloat(index)
+            } completion: { _, _ in
+                XCTAssertEqual(view.center, .zero)
+                XCTAssertEqual(view.layer.cornerRadius, CGFloat(index))
+                completions += 1
+            }
+        }
+        XCTAssertEqual(completions, 20)
+        XCTAssertEqual(controller.scheduledAnimationCount, 0)
+        XCTAssertEqual(link.starts, 0)
+        XCTAssertEqual(link.stops, 0)
+    }
+
+    func testInterruptionLeavesOtherSpringsScheduled() {
+        let view = UIView()
+        let target = CGPoint(x: 100, y: 0)
+        Wave.animate(withSpring: .defaultAnimated) {
+            view.animator.center = target
+            view.layer.animator.cornerRadius = 20
+        }
+        link.tick(dt)
+        let radius = view.layer.cornerRadius
+        view.animator.center = target
+        view.layer.animator.cornerRadius = 5
+        XCTAssertEqual(controller.scheduledAnimationCount, 2)
+        XCTAssertEqual(link.starts, 1)
+        XCTAssertEqual(link.stops, 0)
+
+        link.tick(dt)
+        XCTAssertNotEqual(view.center, target)
+        XCTAssertNotEqual(view.layer.cornerRadius, 5)
+        Wave.animate(withSpring: .defaultNonAnimated) { view.animator.center = target }
+        XCTAssertEqual(controller.scheduledAnimationCount, 1)
+        XCTAssertEqual(link.starts, 1)
+        XCTAssertEqual(link.stops, 0)
+
+        link.tick(dt)
+        XCTAssertGreaterThan(view.layer.cornerRadius, radius)
+        XCTAssertEqual(view.center, target)
+        Wave.animate(withSpring: .defaultNonAnimated) { view.layer.animator.cornerRadius = 20 }
+        XCTAssertEqual(controller.scheduledAnimationCount, 0)
+        XCTAssertEqual(link.starts, 1)
+        XCTAssertEqual(link.stops, 1)
+    }
+    #endif
 }
 
 private final class CountingDisplayLink: DisplayLinkProviding {

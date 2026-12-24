@@ -113,6 +113,7 @@ public class SpringAnimator<T: SpringInterpolatable>: AnimatorProviding {
     private var currentVelocity: T.VelocityType
     private var hasPendingEdits = false
 
+    private var removeFromOwner: (() -> Void)?
     private var group: AnimationController.AnimationGroup?
 
     // Settlement and motion use the same elapsed time, even if the display skips a refresh.
@@ -191,13 +192,14 @@ public class SpringAnimator<T: SpringInterpolatable>: AnimatorProviding {
 
         let finishedGroup = group
         group = nil
+        removeFromOwner?()
         if let value = value {
             completion?(.finished(at: value))
         }
         finishedGroup?.finish(id)
     }
 
-    // A missing input cancels the run without a .finished event.
+    // A missing input or owner cancels the run without a .finished event.
     func cancel() {
         runningTime = nil
         currentVelocity = .zero
@@ -205,6 +207,7 @@ public class SpringAnimator<T: SpringInterpolatable>: AnimatorProviding {
 
         let cancelledGroup = group
         group = nil
+        removeFromOwner?()
         cancelledGroup?.cancel()
     }
 
@@ -217,7 +220,36 @@ public class SpringAnimator<T: SpringInterpolatable>: AnimatorProviding {
         spring.settlingDuration
     }
 
-    func configure(withSettings settings: AnimationController.AnimationParameters) {
+    // The controller can keep a spring alive longer than its view or layer.
+    func setPropertyCallbacks<Owner: AnyObject>(
+        for owner: Owner,
+        update: @escaping (Owner, T.ValueType) -> Void,
+        onFinish: @escaping (Owner) -> Void
+    ) {
+        valueChanged = { [weak owner, weak self] value in
+            guard let owner = owner else {
+                self?.cancel()
+                return
+            }
+            update(owner, value)
+        }
+
+        // Retargeting keeps the same spring in the owner's dictionary.
+        removeFromOwner = { [weak owner] in
+            if let owner = owner { onFinish(owner) }
+        }
+    }
+
+    func animate(
+        to target: T.ValueType,
+        with settings: AnimationController.AnimationParameters,
+        velocity: T.VelocityType? = nil
+    ) {
+        // A repeated animated write leaves the original run and its completion alone.
+        if state == .running, self.target == target, settings.mode == .animated {
+            return
+        }
+
         if group !== settings.group {
             group?.retarget()
             group = settings.group
@@ -225,6 +257,11 @@ public class SpringAnimator<T: SpringInterpolatable>: AnimatorProviding {
         }
         self.mode = settings.mode
         self.spring = settings.spring
+        if let velocity = velocity {
+            self.velocity = velocity
+        }
+        self.target = target
+        start()
     }
 
     // The first frame uses the display interval. Later frames include any missed refreshes.

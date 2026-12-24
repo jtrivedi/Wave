@@ -56,6 +56,14 @@ internal class AnimationController {
         settingsStack.last
     }
 
+    // Batch changes in the caller's transaction even in a loop of top-level writes.
+    // Each property or block still gets its own isolated action policy.
+    func applyChanges(_ changes: () -> Void) {
+        precondition(Thread.isMainThread)
+        CATransaction.setDisableActions(CATransaction.disableActions())
+        withoutImplicitAnimations(changes)
+    }
+
     func runAnimationBlock(settings: AnimationParameters, animations: () -> Void) {
         settingsStack.append(settings)
         animations()
