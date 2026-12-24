@@ -31,7 +31,7 @@ At its core, [retargeting](https://developer.apple.com/videos/play/wwdc2018/803/
 
 ### Installation
 
-Choose **File → Add Package Dependencies** in Xcode or add Wave to the dependencies in `Package.swift`.
+Add Wave to your app's `Package.swift` file, or selecting `File -> Add Packages` in Xcode:
 
 ```swift
 .package(url: "https://github.com/jtrivedi/Wave", from: "0.3.4")
@@ -39,7 +39,7 @@ Choose **File → Add Package Dependencies** in Xcode or add Wave to the depende
 
 If you clone the repo, you can run the sample app, which contains a few interactive demos to understand what Wave provides.
 
-On supported iPhones, set the Boolean `CADisableMinimumFrameDurationOnPhone` to `true` in your app’s `Info.plist` to request refresh rates above 60 Hz. The system chooses the actual rate. See Apple’s [ProMotion guide](https://developer.apple.com/documentation/quartzcore/optimizing-iphone-and-ipad-apps-to-support-promotion-displays).
+To request frame rates above 60 Hz on supported iPhones, set `CADisableMinimumFrameDurationOnPhone` to `true` in your app’s `Info.plist`.
 
 ### Documentation
 
@@ -47,48 +47,38 @@ There’s a full Wave [documentation site](https://jtrivedi.github.io/Wave/) ava
 
 ### Getting Started
 
-Use a block to animate view or layer properties, or use `SpringAnimator` to receive the intermediate values yourself. Start animations on the main thread.
-
-The examples use `WaveSpring`, an alias for `Spring` in this checkout that avoids a name collision with SwiftUI. With the published 0.3.4 package, use `Spring` instead.
+There are two ways you can interact with Wave, depending on your needs: the block-based and property-based animations:
 
 #### Block-Based Animation
 
-In a `Wave.animate` block, set properties through the view’s or layer’s `animator`. Wave manages one spring per moving property. This example carries a pan gesture’s velocity into a picture-in-picture view’s release.
+The easiest way to get started is by using Wave’s block-based APIs that resemble the `UIView.animateWithDuration()` APIs.
+
+This API lets you animate several common UIView and CALayer properties, like `frame`, `center`, `scale`, `backgroundColor`, and more.
+
+For these supported properties, Wave will create, manage, and execute the required spring animations under-the-hood.
+
+For example, animating the above PiP view to its final destination is extremely simple:
 
 ```swift
 if panGestureRecognizer.state == .ended {
 
     // Create a spring with some bounciness. `response` affects the animation's duration.
-    let animatedSpring = WaveSpring(dampingRatio: 0.68, response: 0.80)
+    let animatedSpring = Spring(dampingRatio: 0.68, response: 0.80)
 
+    // Get the gesture's lift-off velocity, and pass it into the Wave animation.
     let gestureVelocity = panGestureRecognizer.velocity(in: view)
 
     Wave.animate(withSpring: animatedSpring, gestureVelocity: gestureVelocity) {
-        pipView.animator.center = pipViewDestination
+        // Update animatable properties on the view's `animator` property, _not_ the view itself.
+        pipView.animator.center = pipViewDestination     // Some target CGPoint that you calculate.
         pipView.animator.scale = CGPoint(x: 1.1, y: 1.1)
     }
 }
 ```
 
-You can change a moving view’s `center` at any time. Wave carries the current velocity into the new motion.
+Note that at _any_ time, you can _retarget_ the view’s `center` property to somewhere else, and it’ll gracefully animate.
 
-Pass `gestureVelocity` in points per second to give the center a release velocity. This also applies to `origin` and the position of `frame`, which use `center`. Bounds, scale, translation and layer properties keep their own velocities. A moving center can take a new velocity even when the destination is unchanged.
-
-##### Immediate writes
-
-Outside a block, `pipView.animator.center = point` takes effect immediately, just like `pipView.center = point`. If a spring is already moving the view, it continues along its original path on the next frame. During that interval, `pipView.center` is the temporary position and `pipView.animator.center` still reports the spring’s destination.
-
-To stop the spring and keep the new position, write through `animator` inside a `.nonAnimated` block. This also works when the new position equals the spring’s destination. Neither kind of immediate write starts a display link.
-
-```swift
-Wave.animate(withSpring: .defaultAnimated, mode: .nonAnimated) {
-    pipView.animator.center = pipViewDestination
-    pipView.animator.scale = CGPoint(x: 1, y: 1)
-    pipView.layer.animator.cornerRadius = 12
-}
-```
-
-Wave disables implicit Core Animation actions while running animation blocks, property updates and callbacks, then restores the surrounding transaction.
+Outside a block, writing to `view.animator.center` updates the view immediately. A running spring continues on the next frame. To stop it at the new position, make the same assignment inside a `.nonAnimated` block.
 
 ##### Supported Animatable Properties
 
@@ -106,44 +96,47 @@ The block-based API currently supports animating the following properties. For o
 * `shadowColor/radius/offset/opacity`
 * `borderColor/borderWidth`
 
+Upcoming properties:
+
+* `rotation`
+
 #### Property-Based Animation
 
-Use `SpringAnimator` to drive a custom effect. Here the view controller draws the path of a moving point as it settles.
+While the block-based API is often most convenient, you may want to animate something that the block-based API doesn’t yet support (e.x. rotation). Or, you may want the flexibility of getting the intermediate spring values and driving an animation yourself (e.x. a progress value).
+
+For example, to draw the orange path of the PiP demo, we need to know the value of every `CGPoint` from the view’s initial center, to its destination center:
 
 ```swift
-let positionAnimator = SpringAnimator<CGPoint>(
-    spring: .defaultAnimated,
-    value: pipView.center,
-    target: pipViewDestination
-)
-positionAnimator.velocity = panGestureRecognizer.velocity(in: view)
+// When the gesture ends, create a `CGPoint` animator from the PiP view's initial center, to its target.
+// The `valueChanged` callback provides the intermediate locations of the callback, allowing us to draw the path.
+
+let positionAnimator = SpringAnimator<CGPoint>(spring: animatedSpring)
+positionAnimator.value = pipView.center       // The presentation value
+positionAnimator.target = pipViewDestination  // The target value
+positionAnimator.velocity = gestureVelocity
+
 positionAnimator.valueChanged = { [weak self] location in
     self?.drawPathPoint(at: location)
 }
+
 positionAnimator.start()
 ```
 
-`start()` publishes the current value synchronously. A running spring then publishes once per delivered frame. If you change its spring or position, or supply a release velocity, call `start()` to give that motion a full settling window even at the same target. Repeating `start()` with no changes keeps the original timing. Setting a different `target` redirects the spring and preserves velocity. An immediate `stop()` freezes a running spring and clears its velocity. Use `stop(immediately: false)` to let it settle around its current position with its existing momentum.
+
 
 ##### Completion Blocks
 
-`Wave.animate` reports one result for the entire block. A successful block waits for all its moving properties. Empty, unchanged and immediate blocks complete after the outermost block has applied its writes, before that call returns.
+A `Wave.animate` completion runs once for the whole block. `finished` is true when all its properties finish. A retarget sets `retargeted` to true instead. If a participating view or layer is released, both flags are false.
+
+A standalone `SpringAnimator` reports `.finished(at:)` and `.retargeted(from:to:)` events.
 
 ```swift
-Wave.animate(withSpring: WaveSpring.defaultAnimated) {
+Wave.animate(withSpring: Spring.defaultAnimated) {
     myView.animator.backgroundColor = .systemBlue
 } completion: { finished, retargeted in
     print(finished, retargeted)
 }
 ```
-
-| `finished` | `retargeted` | Result |
-|---|---|---|
-| `true` | `false` | All requested work finished. |
-| `false` | `true` | Another Wave block interrupted at least one participating property. Other properties can continue. |
-| `false` | `false` | A participating view or layer was released before completion. |
-
-A standalone `SpringAnimator` reports `.retargeted(from:to:)` and `.finished(at:)` events. Its finish callback sees `.ended` and zero velocity. You can set a new target and velocity and call `start()` inside the callback.
 
 ### Example Code
 
