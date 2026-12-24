@@ -21,29 +21,26 @@ internal class AnimationController {
 
     static let shared = AnimationController()
 
-    private lazy var displayLinkProvider: DisplayLinkProvider = {
-        DisplayLinkProvider { [weak self] dt in
-            guard let strongSelf = self else { return }
+    lazy var displayLinkProvider: DisplayLinkProviding = DisplayLinkProvider { [weak self] dt in
+        self?.updateAnimations(dt: dt)
+    }
 
-            CATransaction.begin()
-            CATransaction.setDisableActions(true)
-
-            for animation in strongSelf.animations.values {
-                if animation.state == .ended {
-                    animation.reset()
-                    strongSelf.animations.removeValue(forKey: animation.id)
-                } else {
-                    animation.updateAnimation(dt: dt)
-                }
-            }
-
-            CATransaction.commit()
-
-            if strongSelf.animations.isEmpty {
-                strongSelf.displayLinkProvider.stop()
+    func updateAnimations(dt: TimeInterval) {
+        // Skip a peer that stopped and restarted during this tick. A retargeted
+        // peer still needs its step, even if another spring drives it every frame.
+        let frameAnimations = animations.values.map { ($0, $0.startID) }
+        withoutImplicitAnimations {
+            for (animation, startID) in frameAnimations where animation.state == .running && animation.startID == startID {
+                animation.updateAnimation(dt: dt)
             }
         }
-    }()
+
+        // A later callback can restart an earlier animator or stop one that already ticked.
+        for (animation, _) in frameAnimations where animation.state != .running {
+            removeAnimation(animation)
+        }
+        if animations.isEmpty { displayLinkProvider.stop() }
+    }
 
     private var animations: [UUID: AnimatorProviding] = [:]
 
@@ -76,6 +73,20 @@ internal class AnimationController {
         animations[animation.id] = animation
 
         animation.updateAnimation(dt: .zero)
+    }
+
+    private func removeAnimation(_ animation: AnimatorProviding) {
+        animations.removeValue(forKey: animation.id)
+        // A completion may already have set the next run's velocity.
+        animation.state = .inactive
+    }
+
+    func withoutImplicitAnimations(_ updates: () -> Void) {
+        // A caller may already have disabled actions. Keep its other transaction settings isolated.
+        CATransaction.begin()
+        CATransaction.setDisableActions(true)
+        defer { CATransaction.commit() }
+        updates()
     }
 
     internal func executeHandler(uuid: UUID?, finished: Bool, retargeted: Bool) {

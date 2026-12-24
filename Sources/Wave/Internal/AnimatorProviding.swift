@@ -7,18 +7,13 @@
 
 import Foundation
 
-internal protocol AnimatorProviding {
+internal protocol AnimatorProviding: AnyObject {
     var id: UUID { get }
     var groupUUID: UUID? { get }
+    var startID: UInt64 { get }
 
-    var state: AnimatorState { get }
-
-    func updateAnimation(dt: TimeInterval)
+    var state: AnimatorState { get set }
 
     func start()
-    func stop(immediately: Bool)
-
-    func reset()
-
-    var mode: AnimationMode { get set }
+    func updateAnimation(dt: TimeInterval)
 }
