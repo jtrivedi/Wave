@@ -70,6 +70,44 @@ final class AnimationControllerTests: XCTestCase {
         XCTAssertEqual(second.runningTime, dt)
     }
 
+    func testRetargetBetweenCaptureAndDeliveryKeepsAnActiveSpringMoving() {
+        let animator = SpringAnimator<CGFloat>(spring: .defaultInteractive, value: 0, target: 1)
+        defer { animator.stop() }
+        animator.start()
+        controller.updateAnimations(dt: dt, frameTarget: 10, capturedAt: .now())
+
+        var updates = 0
+        animator.valueChanged = { _ in updates += 1 }
+        for frame in 1...12 {
+            // Another display link can move the target after Core Video samples the frame.
+            let capturedAt = DispatchTime.now()
+            let previous = animator.value!
+            animator.target = CGFloat(frame + 1)
+            controller.updateAnimations(dt: dt, frameTarget: 10 + Double(frame) * dt, capturedAt: capturedAt)
+            XCTAssertGreaterThan(animator.value!, previous)
+        }
+        XCTAssertEqual(updates, 12)
+
+        // The stale timestamp must not seed a catch-up step for the new target.
+        controller.updateAnimations(dt: dt, frameTarget: 11, capturedAt: .now())
+        XCTAssertEqual(animator.runningTime, 2 * dt)
+    }
+
+    func testRestartAndRetargetStillRejectAFrameCapturedBeforeTheRestart() {
+        let animator = SpringAnimator<CGFloat>(spring: .defaultAnimated, value: 0, target: 1)
+        defer { animator.stop() }
+        animator.start()
+        controller.updateAnimations(dt: dt, frameTarget: 10, capturedAt: .now())
+        let capturedAt = DispatchTime.now()
+        animator.stop()
+        animator.start()
+        animator.target = 2
+        controller.updateAnimations(dt: dt, frameTarget: 10 + dt, capturedAt: capturedAt)
+        XCTAssertEqual(animator.runningTime, 0)
+        controller.updateAnimations(dt: dt, frameTarget: 11, capturedAt: .now())
+        XCTAssertEqual(animator.runningTime, dt)
+    }
+
     func testQueuedFrameCannotSeedTheClockAfterRetargeting() {
         let animator = SpringAnimator<CGFloat>(spring: .defaultAnimated, value: 0, target: 1)
         defer { animator.stop() }
@@ -299,7 +337,7 @@ final class AnimationControllerTests: XCTestCase {
 
         for frame in 1...10 {
             let previous = follower?.value ?? 0
-            link.tick(dt)
+            controller.updateAnimations(dt: dt, frameTarget: Double(frame) * dt, capturedAt: .now())
             XCTAssertEqual(publishes, 2 * frame)
             XCTAssertGreaterThan(follower?.value ?? 0, previous)
         }

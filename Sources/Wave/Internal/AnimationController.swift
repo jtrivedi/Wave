@@ -29,10 +29,12 @@ internal class AnimationController {
         // Skip a peer that stopped and restarted during this tick. A retargeted
         // peer still needs its step, even if another spring drives it every frame.
         #if os(macOS)
-        // Check capture time once, before any peer can retarget another spring.
+        // Check a new start once, before a callback can retarget a peer.
         let frameAnimations = animations.values.compactMap { animation -> (AnimatorProviding, UInt64)? in
-            if let capturedAt = capturedAt, animation.state == .running, capturedAt < animation.runStartedAt {
-                return nil
+            if animation.state == .running, let capturedAt = capturedAt, let start = animation.waitingForFirstFrameSince {
+                guard capturedAt >= start else { return nil }
+                animation.waitingForFirstFrameSince = nil
+                guard capturedAt >= animation.runStartedAt else { return nil }
             }
             return (animation, animation.startID)
         }
@@ -44,8 +46,14 @@ internal class AnimationController {
         // A nested transaction keeps a callback's settings local to its animator.
         withoutImplicitAnimations {
             for (animation, startID) in frameAnimations where animation.state == .running && animation.startID == startID {
+                var target = frameTarget
+                #if os(macOS)
+                // A moving spring still gets one step after a retarget. Discard the
+                // old timestamp so the next frame cannot count time before the edit.
+                if let capturedAt = capturedAt, capturedAt < animation.runStartedAt { target = nil }
+                #endif
                 withoutImplicitAnimations {
-                    animation.updateAnimation(dt: dt, frameTarget: frameTarget)
+                    animation.updateAnimation(dt: dt, frameTarget: target)
                 }
             }
         }
