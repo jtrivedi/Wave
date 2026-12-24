@@ -300,6 +300,36 @@ final class AnimationControllerTests: XCTestCase {
         XCTAssertEqual(layer.backgroundColor?.alpha, 0)
     }
 
+    func testUnchangedOpacityUsesLayerPrecisionWithoutWakingTheLink() {
+        let layer = CALayer()
+        layer.opacity = 0.3
+        layer.shadowOpacity = 0.3
+        #if os(iOS)
+        let view = UIView()
+        view.alpha = 0.3
+        #endif
+        var completed = false
+        Wave.animate(withSpring: .defaultAnimated) {
+            layer.animator.opacity = 0.3
+            layer.animator.shadowOpacity = 0.3
+            #if os(iOS)
+            view.animator.alpha = 0.3
+            #endif
+        } completion: { finished, _ in
+            completed = finished
+        }
+        XCTAssertTrue(completed)
+        XCTAssertEqual(link.starts, 0)
+        XCTAssertEqual(controller.scheduledAnimationCount, 0)
+
+        let next = CGFloat(layer.opacity.nextUp)
+        Wave.animate(withSpring: .defaultAnimated) { layer.animator.opacity = next }
+        XCTAssertEqual(controller.scheduledAnimationCount, 1)
+        Wave.animate(withSpring: .defaultNonAnimated) { layer.animator.opacity = next }
+        XCTAssertEqual(CGFloat(layer.opacity), next)
+        XCTAssertEqual(controller.scheduledAnimationCount, 0)
+    }
+
     func testLayerDeallocationCancelsUndampedMotionAndReleasesCompletion() {
         final class Token {}
         weak var owner: CALayer?

@@ -46,12 +46,7 @@ extension LayerAnimator {
             runningOpacityAnimator?.target ?? CGFloat(layer.opacity)
         }
         set {
-            guard opacity != newValue || runningOpacityAnimator?.needsCurrentTargetUpdate == true else {
-                return
-            }
-
-            let initialValue = CGFloat(layer.opacity)
-            animate(.opacity, from: initialValue, to: newValue) { layer, value in
+            animateOpacity(.opacity, from: layer.opacity, to: newValue) { layer, value in
                 layer.opacity = Float(clipUnit(value: value))
             }
         }
@@ -112,14 +107,8 @@ extension LayerAnimator {
             runningShadowOpacityAnimator?.target ?? CGFloat(layer.shadowOpacity)
         }
         set {
-            guard shadowOpacity != newValue || runningShadowOpacityAnimator?.needsCurrentTargetUpdate == true else {
-                return
-            }
-
-            let initialValue = CGFloat(layer.shadowOpacity)
-            animate(.shadowOpacity, from: initialValue, to: newValue) { layer, value in
-                let clippedValue = Float(clipUnit(value: value))
-                layer.shadowOpacity = clippedValue
+            animateOpacity(.shadowOpacity, from: layer.shadowOpacity, to: newValue) { layer, value in
+                layer.shadowOpacity = Float(clipUnit(value: value))
             }
         }
     }
@@ -179,6 +168,22 @@ extension LayerAnimator {
 extension LayerAnimator {
 
     // MARK: - Internal
+
+    private func animateOpacity(
+        _ type: AnimatableProperty,
+        from initialValue: Float,
+        to target: CGFloat,
+        update: @escaping (CALayer, CGFloat) -> Void
+    ) {
+        // A live spring has a full-precision target. An idle layer stores only a Float.
+        if let current = layer.animators[type] as? SpringAnimator<CGFloat> {
+            guard current.target != target || current.needsCurrentTargetUpdate else { return }
+        } else if initialValue == Float(target) {
+            return
+        }
+
+        animate(type, from: CGFloat(initialValue), to: target, update: update)
+    }
 
     private func animateColor(
         _ type: AnimatableProperty,
