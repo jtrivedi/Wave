@@ -113,7 +113,7 @@ public class SpringAnimator<T: SpringInterpolatable>: AnimatorProviding {
     private var currentVelocity: T.VelocityType
     private var hasPendingEdits = false
 
-    var groupUUID: UUID?
+    private var group: AnimationController.AnimationGroup?
 
     var runningTime: TimeInterval?
     private(set) var runID: UInt64 = 0
@@ -183,9 +183,12 @@ public class SpringAnimator<T: SpringInterpolatable>: AnimatorProviding {
         currentVelocity = .zero
         state = .ended
 
+        let finishedGroup = group
+        group = nil
         if let value = value {
             completion?(.finished(at: value))
         }
+        finishedGroup?.finish(id)
     }
 
     // A missing input cancels the run without a .finished event.
@@ -193,6 +196,10 @@ public class SpringAnimator<T: SpringInterpolatable>: AnimatorProviding {
         runningTime = nil
         currentVelocity = .zero
         state = .inactive
+
+        let cancelledGroup = group
+        group = nil
+        cancelledGroup?.cancel()
     }
 
     /**
@@ -205,7 +212,11 @@ public class SpringAnimator<T: SpringInterpolatable>: AnimatorProviding {
     }
 
     func configure(withSettings settings: AnimationController.AnimationParameters) {
-        self.groupUUID = settings.groupUUID
+        if group !== settings.group {
+            group?.retarget()
+            group = settings.group
+            group?.add(id)
+        }
         self.mode = settings.mode
         self.spring = settings.spring
     }
@@ -244,7 +255,7 @@ extension SpringAnimator: CustomStringConvertible {
 """
 SpringAnimator<\(T.self)>(
     uuid: \(id)
-    groupUUID: \(String(describing: groupUUID))
+    groupUUID: \(String(describing: group?.id))
 
     state: \(state)
 

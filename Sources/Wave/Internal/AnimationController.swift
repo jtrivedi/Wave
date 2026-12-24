@@ -44,25 +44,30 @@ internal class AnimationController {
 
     private var animations: [UUID: AnimatorProviding] = [:]
 
-    private var animationSettingsStack = SettingsStack()
+    private var settingsStack: [AnimationParameters] = []
 
     typealias CompletionBlock = ((_ finished: Bool, _ retargeted: Bool) -> Void)
-    private var groupAnimationCompletionBlocks: [UUID: CompletionBlock] = [:]
+
+    private var deferredCompletions: [() -> Void] = []
 
     var currentAnimationParameters: AnimationParameters? {
-        animationSettingsStack.currentSettings
+        settingsStack.last
     }
 
-    func runAnimationBlock(
-        settings: AnimationParameters,
-        animations: (() -> Void),
-        completion: ((_ finished: Bool, _ retargeted: Bool) -> Void)? = nil) {
-            // Register the handler
-            groupAnimationCompletionBlocks[settings.groupUUID] = completion
+    func runAnimationBlock(settings: AnimationParameters, animations: () -> Void) {
+        settingsStack.append(settings)
+        animations()
+        settings.group?.close()
+        settingsStack.removeLast()
 
-            animationSettingsStack.push(settings: settings)
-            animations()
-            animationSettingsStack.pop()
+        // A completion may start its own block. Detach this batch before running client code.
+        if currentAnimationParameters == nil, !deferredCompletions.isEmpty {
+            let callbacks = deferredCompletions
+            deferredCompletions = []
+            for callback in callbacks {
+                callback()
+            }
+        }
     }
 
     func runPropertyAnimation(_ animation: AnimatorProviding) {
@@ -89,42 +94,73 @@ internal class AnimationController {
         updates()
     }
 
-    internal func executeHandler(uuid: UUID?, finished: Bool, retargeted: Bool) {
-        guard let uuid = uuid, let block = groupAnimationCompletionBlocks[uuid] else {
-            return
+    private func deliver(_ block: @escaping CompletionBlock, result: AnimationGroup.Result) {
+        if currentAnimationParameters != nil {
+            // Do not inherit a partially applied block or any enclosing block's settings.
+            deferredCompletions.append { block(result == .finished, result == .retargeted) }
+        } else {
+            block(result == .finished, result == .retargeted)
         }
-
-        block(finished, retargeted)
-
-        groupAnimationCompletionBlocks.removeValue(forKey: uuid)
     }
-
 }
 
 extension AnimationController {
-
     struct AnimationParameters {
-        let groupUUID: UUID
+        let group: AnimationGroup?
         let spring: Spring
         let mode: AnimationMode
         let gestureVelocity: CGPoint?
-
-        let completion: ((_ finished: Bool, _ retargeted: Bool) -> Void)?
     }
 
-    private class SettingsStack {
-        private var stack: [AnimationParameters] = []
-
-        var currentSettings: AnimationParameters? {
-            stack.last
+    // Only blocks with a completion need to track their participating animators.
+    final class AnimationGroup {
+        enum Result {
+            case finished, retargeted, cancelled
         }
 
-        func push(settings: AnimationParameters) {
-            stack.append(settings)
+        let id = UUID()
+        private var completion: CompletionBlock?
+        private var pending = Set<UUID>()
+        private var isClosed = false
+
+        init(completion: @escaping CompletionBlock) {
+            self.completion = completion
         }
 
-        func pop() {
-            stack.removeLast()
+        func add(_ id: UUID) {
+            pending.insert(id)
+        }
+
+        func finish(_ id: UUID) {
+            pending.remove(id)
+            finishIfReady()
+        }
+
+        func close() {
+            isClosed = true
+            finishIfReady()
+        }
+
+        private func finishIfReady() {
+            // Immediate writes and empty blocks both leave no outstanding work.
+            if isClosed && pending.isEmpty {
+                resolve(.finished)
+            }
+        }
+
+        func retarget() {
+            resolve(.retargeted)
+        }
+
+        func cancel() {
+            resolve(.cancelled)
+        }
+
+        private func resolve(_ result: Result) {
+            guard let block = completion else { return }
+            // Consume the handler before calling client code, which may start another group.
+            completion = nil
+            AnimationController.shared.deliver(block, result: result)
         }
     }
 }

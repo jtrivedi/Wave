@@ -1,0 +1,209 @@
+//
+//  AnimationGroupTests.swift
+//  Wave
+//
+
+#if os(iOS)
+import UIKit
+import XCTest
+@testable import Wave
+
+final class AnimationGroupTests: XCTestCase {
+    func testCompletionThatWritesAnotherPropertyRunsOnce() {
+        let view = UIView()
+        var completions = 0
+        Wave.animate(withSpring: .defaultNonAnimated) {
+            view.animator.center = CGPoint(x: 10, y: 20)
+        } completion: { finished, retargeted in
+            XCTAssertTrue(finished)
+            XCTAssertFalse(retargeted)
+            completions += 1
+            if completions == 1 {
+                view.animator.scale = CGPoint(x: 1.5, y: 1.5)
+            }
+        }
+
+        XCTAssertEqual(completions, 1)
+        XCTAssertEqual(view.transform.a, 1.5)
+        XCTAssertTrue(view.animators.isEmpty)
+    }
+
+    func testRetargetCallbackThatWritesTheSamePropertyRunsOnce() {
+        let view = UIView()
+        var retargets = 0
+        Wave.animate(withSpring: .defaultAnimated) {
+            view.animator.center = CGPoint(x: 10, y: 0)
+        } completion: { finished, retargeted in
+            XCTAssertFalse(finished)
+            XCTAssertTrue(retargeted)
+            retargets += 1
+            if retargets == 1 {
+                view.animator.center = CGPoint(x: 30, y: 0)
+            }
+        }
+
+        Wave.animate(withSpring: .defaultNonAnimated) {
+            view.animator.center = CGPoint(x: 20, y: 0)
+        }
+        XCTAssertEqual(retargets, 1)
+        XCTAssertEqual(view.center.x, 30)
+        XCTAssertTrue(view.animators.isEmpty)
+    }
+
+    func testImmediateCompletionSeesTheEntireBlock() {
+        let view = UIView()
+        var events: [String] = []
+        Wave.animate(withSpring: .defaultNonAnimated) {
+            view.animator.center = CGPoint(x: 10, y: 20)
+            view.animator.scale = CGPoint(x: 0.4, y: 0.4)
+            events.append("writes finished")
+        } completion: { finished, retargeted in
+            XCTAssertTrue(finished)
+            XCTAssertFalse(retargeted)
+            XCTAssertNil(AnimationController.shared.currentAnimationParameters)
+            XCTAssertEqual(view.transform.a, 0.4)
+            events.append("completed")
+        }
+        XCTAssertEqual(events, ["writes finished", "completed"])
+    }
+
+    func testNestedCompletionWritesOutsideBothBlocks() {
+        let view = UIView()
+        var count = 0
+        Wave.animate(withSpring: .defaultAnimated) {
+            Wave.animate(withSpring: .defaultNonAnimated) {
+                view.animator.center = CGPoint(x: 10, y: 0)
+            } completion: { _, _ in
+                count += 1
+                XCTAssertNil(AnimationController.shared.currentAnimationParameters)
+                view.animator.scale = CGPoint(x: 2, y: 2)
+            }
+            XCTAssertEqual(AnimationController.shared.currentAnimationParameters?.mode, .animated)
+        }
+
+        XCTAssertEqual(count, 1)
+        XCTAssertEqual(view.transform.a, 2)
+        XCTAssertTrue(view.animators.isEmpty)
+    }
+
+    private func finish<T>(_ animator: SpringAnimator<T>) {
+        animator.runningTime? += animator.settlingTime
+        animator.updateAnimation(dt: 1.0 / 60.0)
+    }
+
+    func testGroupWaitsForViewAndLayerInEitherOrder() throws {
+        for centerFirst in [true, false] {
+            let view = UIView()
+            var completions = 0
+            Wave.animate(withSpring: .defaultAnimated) {
+                view.animator.center = CGPoint(x: 40, y: 10)
+                view.layer.animator.cornerRadius = 12
+            } completion: { finished, retargeted in
+                XCTAssertTrue(finished)
+                XCTAssertFalse(retargeted)
+                XCTAssertEqual(view.center.x, 40)
+                XCTAssertEqual(view.layer.cornerRadius, 12)
+                XCTAssertTrue(view.animators.isEmpty)
+                XCTAssertTrue(view.layer.animators.isEmpty)
+                completions += 1
+            }
+
+            let center = try XCTUnwrap(view.animators[.frameCenter] as? SpringAnimator<CGPoint>)
+            let corner = try XCTUnwrap(view.layer.animators[.cornerRadius] as? SpringAnimator<CGFloat>)
+            if centerFirst { finish(center) } else { finish(corner) }
+            XCTAssertEqual(completions, 0)
+            if centerFirst { finish(corner) } else { finish(center) }
+            XCTAssertEqual(completions, 1)
+        }
+    }
+
+    func testRepeatedWritesWithinOneGroupFinishAtTheLastTarget() throws {
+        let view = UIView()
+        var completions = 0
+        Wave.animate(withSpring: .defaultAnimated) {
+            view.animator.center = CGPoint(x: 10, y: 0)
+            view.animator.center = CGPoint(x: 20, y: 0)
+        } completion: { finished, retargeted in
+            XCTAssertTrue(finished)
+            XCTAssertFalse(retargeted)
+            XCTAssertEqual(view.center.x, 20)
+            completions += 1
+        }
+
+        XCTAssertEqual(completions, 0)
+        finish(try XCTUnwrap(view.animators[.frameCenter] as? SpringAnimator<CGPoint>))
+        XCTAssertEqual(completions, 1)
+    }
+
+    func testRetargetingOneMemberCancelsOnlyItsOldGroup() throws {
+        let first = UIView()
+        let second = UIView()
+        var events: [String] = []
+        Wave.animate(withSpring: .defaultAnimated) {
+            first.animator.center = CGPoint(x: 10, y: 0)
+            second.animator.center = CGPoint(x: 20, y: 0)
+        } completion: { finished, retargeted in
+            XCTAssertFalse(finished)
+            XCTAssertTrue(retargeted)
+            events.append("interrupted")
+        }
+
+        Wave.animate(withSpring: .defaultAnimated) {
+            first.animator.center = CGPoint(x: 30, y: 0)
+        } completion: { finished, retargeted in
+            XCTAssertTrue(finished)
+            XCTAssertFalse(retargeted)
+            events.append("replacement")
+        }
+
+        XCTAssertEqual(events, ["interrupted"])
+        finish(try XCTUnwrap(second.animators[.frameCenter] as? SpringAnimator<CGPoint>))
+        XCTAssertEqual(events, ["interrupted"])
+        finish(try XCTUnwrap(first.animators[.frameCenter] as? SpringAnimator<CGPoint>))
+        XCTAssertEqual(events, ["interrupted", "replacement"])
+    }
+
+    func testEmptyAndUnchangedGroupsFinishAndReleaseTheirHandlers() {
+        let view = UIView()
+        for empty in [true, false] {
+            var completions = 0
+            var token: NSObject? = NSObject()
+            weak var captured = token
+
+            Wave.animate(withSpring: .defaultAnimated) {
+                if !empty { view.animator.center = view.center }
+            } completion: { [token] finished, retargeted in
+                XCTAssertNotNil(token)
+                XCTAssertTrue(finished)
+                XCTAssertFalse(retargeted)
+                XCTAssertNil(AnimationController.shared.currentAnimationParameters)
+                completions += 1
+            }
+
+            token = nil
+            XCTAssertNil(captured)
+            XCTAssertEqual(completions, 1)
+            XCTAssertTrue(view.animators.isEmpty)
+        }
+    }
+
+    func testNestedEmptyGroupDoesNotFinishAnUnrelatedAnimation() throws {
+        let view = UIView()
+        var events: [String] = []
+
+        Wave.animate(withSpring: .defaultAnimated) {
+            view.animator.center = CGPoint(x: 40, y: 20)
+            Wave.animate(withSpring: .defaultAnimated) {} completion: { _, _ in
+                events.append("empty")
+            }
+            XCTAssertTrue(events.isEmpty)
+        } completion: { _, _ in
+            events.append("animated")
+        }
+
+        XCTAssertEqual(events, ["empty"])
+        finish(try XCTUnwrap(view.animators[.frameCenter] as? SpringAnimator<CGPoint>))
+        XCTAssertEqual(events, ["empty", "animated"])
+    }
+}
+#endif

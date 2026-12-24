@@ -97,9 +97,6 @@ extension ViewAnimator {
 
             let animationType = AnimatableProperty.frameCenter
 
-            // Re-targeting an animation.
-            AnimationController.shared.executeHandler(uuid: runningCenterAnimator?.groupUUID, finished: false, retargeted: true)
-
             let animation = (runningCenterAnimator ?? SpringAnimator<CGPoint>(spring: settings.spring, value: initialValue, target: targetValue))
             animation.configure(withSettings: settings)
 
@@ -110,17 +107,6 @@ extension ViewAnimator {
             animation.target = targetValue
             animation.valueChanged = { [weak self] value in
                 self?.view.center = value
-            }
-
-            let groupUUID = animation.groupUUID
-            animation.completion = { [weak self] event in
-                switch event {
-                case .finished:
-                    self?.view.animators.removeValue(forKey: animationType)
-                    AnimationController.shared.executeHandler(uuid: groupUUID, finished: true, retargeted: false)
-                case .retargeted:
-                    break
-                }
             }
 
             start(animation: animation, type: animationType)
@@ -148,26 +134,12 @@ extension ViewAnimator {
 
             let animationType = AnimatableProperty.boundsOrigin
 
-            // Re-targeting an animation.
-            AnimationController.shared.executeHandler(uuid: runningBoundsOriginAnimator?.groupUUID, finished: false, retargeted: true)
-
             let animation = (runningBoundsOriginAnimator ?? SpringAnimator<CGPoint>(spring: settings.spring, value: initialValue, target: targetValue))
             animation.configure(withSettings: settings)
 
             animation.target = targetValue
             animation.valueChanged = { [weak self] boundsOrigin in
                 self?.view.bounds.origin = boundsOrigin
-            }
-
-            let groupUUID = animation.groupUUID
-            animation.completion = { [weak self] event in
-                switch event {
-                case .finished:
-                    self?.view.animators.removeValue(forKey: animationType)
-                    AnimationController.shared.executeHandler(uuid: groupUUID, finished: true, retargeted: false)
-                default:
-                    break
-                }
             }
 
             start(animation: animation, type: animationType)
@@ -195,9 +167,6 @@ extension ViewAnimator {
 
             let animationType = AnimatableProperty.boundsSize
 
-            // Re-targeting an animation.
-            AnimationController.shared.executeHandler(uuid: runningBoundsSizeAnimator?.groupUUID, finished: false, retargeted: true)
-
             let animation = (runningBoundsSizeAnimator ?? SpringAnimator<CGSize>(spring: settings.spring, value: initialValue, target: targetValue))
             animation.configure(withSettings: settings)
 
@@ -205,17 +174,6 @@ extension ViewAnimator {
             animation.valueChanged = { [weak self] size in
                 guard let strongSelf = self else { return }
                 strongSelf.view.bounds = CGRect(origin: strongSelf.view.bounds.origin, size: size)
-            }
-
-            let groupUUID = animation.groupUUID
-            animation.completion = { [weak self] event in
-                switch event {
-                case .finished:
-                    self?.view.animators.removeValue(forKey: animationType)
-                    AnimationController.shared.executeHandler(uuid: groupUUID, finished: true, retargeted: false)
-                case .retargeted:
-                    break
-                }
             }
 
             start(animation: animation, type: animationType)
@@ -250,9 +208,6 @@ extension ViewAnimator {
 
             let animationType = AnimatableProperty.backgroundColor
 
-            // Re-targeting an animation.
-            AnimationController.shared.executeHandler(uuid: runningBackgroundColorAnimator?.groupUUID, finished: false, retargeted: true)
-
             let initialValueComponents = RGBAComponents(color: initialValue)
             let targetValueComponents = RGBAComponents(color: targetValue)
 
@@ -269,17 +224,6 @@ extension ViewAnimator {
             animation.target = targetValueComponents
             animation.valueChanged = { [weak self] components in
                 self?.view.backgroundColor = components.uiColor
-            }
-
-            let groupUUID = animation.groupUUID
-            animation.completion = { [weak self] event in
-                switch event {
-                case .finished(at: _):
-                    self?.view.animators.removeValue(forKey: animationType)
-                    AnimationController.shared.executeHandler(uuid: groupUUID, finished: true, retargeted: false)
-                default:
-                    break
-                }
             }
 
             start(animation: animation, type: animationType)
@@ -376,9 +320,6 @@ extension ViewAnimator {
 
             let animationType = AnimatableProperty.scale
 
-            // Re-targeting an animation.
-            AnimationController.shared.executeHandler(uuid: runningScaleAnimator?.groupUUID, finished: false, retargeted: true)
-
             let animation = (runningScaleAnimator ?? SpringAnimator<CGPoint>(spring: settings.spring, value: initialValue, target: targetValue))
             animation.configure(withSettings: settings)
 
@@ -390,17 +331,6 @@ extension ViewAnimator {
                 transform.a = max(value.x, 0.0) // [1, 1]
                 transform.d = max(value.y, 0.0) // [2, 2]
                 strongSelf.view.transform = transform
-            }
-
-            let groupUUID = animation.groupUUID
-            animation.completion = { [weak self] event in
-                switch event {
-                case .finished:
-                    self?.view.animators.removeValue(forKey: animationType)
-                    AnimationController.shared.executeHandler(uuid: groupUUID, finished: true, retargeted: false)
-                default:
-                    break
-                }
             }
 
             start(animation: animation, type: animationType)
@@ -429,9 +359,6 @@ extension ViewAnimator {
 
             let animationType = AnimatableProperty.translation
 
-            // Re-targeting an animation.
-            AnimationController.shared.executeHandler(uuid: runningTranslationAnimator?.groupUUID, finished: false, retargeted: true)
-
             let animation = (runningTranslationAnimator ?? SpringAnimator<CGPoint>(spring: settings.spring, value: initialValue, target: targetValue))
             animation.configure(withSettings: settings)
 
@@ -445,17 +372,6 @@ extension ViewAnimator {
                 strongSelf.view.transform = transform
             }
 
-            let groupUUID = animation.groupUUID
-            animation.completion = { [weak self] event in
-                switch event {
-                case .finished:
-                    self?.view.animators.removeValue(forKey: animationType)
-                    AnimationController.shared.executeHandler(uuid: groupUUID, finished: true, retargeted: false)
-                default:
-                    break
-                }
-            }
-
             start(animation: animation, type: animationType)
         }
     }
@@ -466,7 +382,12 @@ extension ViewAnimator {
 
     // MARK: - Internal
 
-    private func start(animation: AnimatorProviding, type: AnimatableProperty) {
+    private func start<T>(animation: SpringAnimator<T>, type: AnimatableProperty) {
+        animation.completion = { [weak self] event in
+            if case .finished = event {
+                self?.view.animators.removeValue(forKey: type)
+            }
+        }
         view.animators[type] = animation
         animation.start()
     }
