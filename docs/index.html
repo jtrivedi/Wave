@@ -263,17 +263,6 @@
 <li><code>shadowColor/radius/offset/opacity</code></li>
 <li><code>borderColor/borderWidth</code></li>
 </ul>
-<h5 id='combining-transforms' class='heading'>Combining transforms</h5>
-
-<p>Wave scales a view along its local axes, rotates it around its anchor point, then translates it in the superview’s coordinates. You can write the properties in any order.</p>
-<pre class="highlight swift"><code><span class="kt">Wave</span><span class="o">.</span><span class="nf">animate</span><span class="p">(</span><span class="nv">withSpring</span><span class="p">:</span> <span class="o">.</span><span class="n">defaultAnimated</span><span class="p">)</span> <span class="p">{</span>
-    <span class="n">card</span><span class="o">.</span><span class="n">animator</span><span class="o">.</span><span class="n">rotation</span> <span class="o">=</span> <span class="o">.</span><span class="n">pi</span> <span class="o">/</span> <span class="mi">2</span>
-    <span class="n">card</span><span class="o">.</span><span class="n">animator</span><span class="o">.</span><span class="n">scale</span> <span class="o">=</span> <span class="kt">CGPoint</span><span class="p">(</span><span class="nv">x</span><span class="p">:</span> <span class="mi">2</span><span class="p">,</span> <span class="nv">y</span><span class="p">:</span> <span class="mi">1</span><span class="p">)</span>
-    <span class="n">card</span><span class="o">.</span><span class="n">animator</span><span class="o">.</span><span class="n">translation</span> <span class="o">=</span> <span class="kt">CGPoint</span><span class="p">(</span><span class="nv">x</span><span class="p">:</span> <span class="mi">30</span><span class="p">,</span> <span class="nv">y</span><span class="p">:</span> <span class="mi">0</span><span class="p">)</span>
-<span class="p">}</span>
-</code></pre>
-
-<p>This doubles the card’s width, turns it 90° clockwise, and moves it 30 points to the right. Rotation uses absolute angles in radians. Use <code>card.animator.rotation += 2 * .pi</code> for another full turn.</p>
 <h4 id='property-based-animation' class='heading'>Property-Based Animation</h4>
 
 <p>Use a <code><a href="Classes/SpringAnimator.html">SpringAnimator</a></code> directly to animate a custom property or to read the spring’s value on every frame.</p>

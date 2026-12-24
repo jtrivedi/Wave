@@ -103,20 +103,6 @@ The block-based API currently supports animating the following properties. For o
 * `shadowColor/radius/offset/opacity`
 * `borderColor/borderWidth`
 
-##### Combining transforms
-
-Wave scales a view along its local axes, rotates it around its anchor point, then translates it in the superview’s coordinates. You can write the properties in any order.
-
-```swift
-Wave.animate(withSpring: .defaultAnimated) {
-    card.animator.rotation = .pi / 2
-    card.animator.scale = CGPoint(x: 2, y: 1)
-    card.animator.translation = CGPoint(x: 30, y: 0)
-}
-```
-
-This doubles the card’s width, turns it 90° clockwise, and moves it 30 points to the right. Rotation uses absolute angles in radians. Use `card.animator.rotation += 2 * .pi` for another full turn.
-
 #### Property-Based Animation
 
 Use a `SpringAnimator` directly to animate a custom property or to read the spring’s value on every frame.
