@@ -39,7 +39,7 @@ https://github.com/jtrivedi/Wave
 
 If you clone the repo, you can run the sample app, which contains a few interactive demos to understand what Wave provides.
 
-To enable ProMotion animations at up to 120 Hz on supported iPhones, set `CADisableMinimumFrameDurationOnPhone` to `true` in your app’s `Info.plist`. iOS chooses the actual frame rate.
+To enable ProMotion animations at up to 120 Hz on supported iPhones, set `CADisableMinimumFrameDurationOnPhone` to `true` in your app’s `Info.plist`.
 
 ### Documentation
 
