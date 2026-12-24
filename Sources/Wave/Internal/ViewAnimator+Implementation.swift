@@ -16,13 +16,11 @@ extension ViewAnimator {
 
     internal enum AnimatableProperty: Int {
         case frameCenter
-        case frameOrigin
 
         case boundsSize
         case boundsOrigin
 
         case backgroundColor
-        case alpha
 
         case scale
         case translation
@@ -310,10 +308,6 @@ extension ViewAnimator {
 
     private var runningBackgroundColorAnimator: SpringAnimator<RGBAComponents>? {
         view.animators[AnimatableProperty.backgroundColor] as? SpringAnimator<RGBAComponents>
-    }
-
-    private var runningAlphaAnimator: SpringAnimator<CGFloat>? {
-        view.animators[AnimatableProperty.alpha] as? SpringAnimator<CGFloat>
     }
 
 }

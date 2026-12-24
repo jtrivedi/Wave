@@ -50,14 +50,14 @@ internal class AnimationController {
 
     var scheduledAnimationCount: Int { animations.count }
 
-    private var animationSettingsStack = SettingsStack()
+    private var settingsStack: [AnimationParameters] = []
 
     typealias CompletionBlock = ((_ finished: Bool, _ retargeted: Bool) -> Void)
 
     private var deferredCompletions: [() -> Void] = []
 
     var currentAnimationParameters: AnimationParameters? {
-        animationSettingsStack.currentSettings
+        settingsStack.last
     }
 
     // Batch changes in the caller's transaction even in a loop of top-level writes.
@@ -69,10 +69,10 @@ internal class AnimationController {
     }
 
     func runAnimationBlock(settings: AnimationParameters, animations: () -> Void) {
-        animationSettingsStack.push(settings: settings)
+        settingsStack.append(settings)
         applyChanges(animations)
         settings.group?.close()
-        animationSettingsStack.pop()
+        settingsStack.removeLast()
 
         // A completion may start its own block. Detach this batch before running client code.
         if currentAnimationParameters == nil, !deferredCompletions.isEmpty {
@@ -195,22 +195,6 @@ extension AnimationController {
             // Consume the handler before calling client code, which may start another group.
             completion = nil
             AnimationController.shared.deliver(block, result: result)
-        }
-    }
-
-    private class SettingsStack {
-        private var stack: [AnimationParameters] = []
-
-        var currentSettings: AnimationParameters? {
-            stack.last
-        }
-
-        func push(settings: AnimationParameters) {
-            stack.append(settings)
-        }
-
-        func pop() {
-            stack.removeLast()
         }
     }
 }
