@@ -67,28 +67,8 @@ extension LayerAnimator {
         }
 
         set {
-            guard backgroundColor != newValue || runningBackgroundColorAnimator?.needsCurrentTargetUpdate == true else {
-                return
-            }
-
-            // `nil` and `.clear` are the same -- they both are represented by `.white` with an alpha of zero
-            let initialValue: WaveColor
-            if let backgroundColor = layer.backgroundColor {
-                initialValue = WaveColor(_cgColor: backgroundColor)
-            } else {
-                initialValue = WaveColor.clear
-            }
-
-            // Animating to `clear` or `nil` really just animates the alpha component down to zero. Retain the other color components.
-            let targetValue: WaveColor
-            if WaveColor(cgColor: newValue) == .clear {
-                targetValue = WaveColor(_cgColor: backgroundColor).withAlphaComponent(0)
-            } else {
-                targetValue = WaveColor(_cgColor: newValue)
-            }
-
-            animate(.backgroundColor, from: RGBAComponents(color: initialValue),
-                    to: RGBAComponents(color: targetValue)) { layer, components in
+            let initial = layer.backgroundColor ?? WaveColor.clear.cgColor
+            animateColor(.backgroundColor, from: initial, to: newValue) { layer, components in
                 layer.backgroundColor = components.uiColor.cgColor
             }
         }
@@ -104,28 +84,8 @@ extension LayerAnimator {
         }
 
         set {
-            guard borderColor != newValue || runningBorderColorAnimator?.needsCurrentTargetUpdate == true else {
-                return
-            }
-
-            // `nil` and `.clear` are the same -- they both are represented by `.white` with an alpha of zero
-            let initialValue: WaveColor
-            if let borderColor = layer.borderColor {
-                initialValue = WaveColor(_cgColor: borderColor)
-            } else {
-                initialValue = WaveColor.black
-            }
-
-            // Animating to `clear` or `nil` really just animates the alpha component down to zero. Retain the other color components.
-            let targetValue: WaveColor
-            if WaveColor(cgColor: newValue) == .clear {
-                targetValue = WaveColor(_cgColor: borderColor).withAlphaComponent(0)
-            } else {
-                targetValue = WaveColor(_cgColor: newValue)
-            }
-
-            animate(.borderColor, from: RGBAComponents(color: initialValue),
-                    to: RGBAComponents(color: targetValue)) { layer, components in
+            let initial = layer.borderColor ?? WaveColor.black.cgColor
+            animateColor(.borderColor, from: initial, to: newValue) { layer, components in
                 layer.borderColor = components.uiColor.cgColor
             }
         }
@@ -174,28 +134,8 @@ extension LayerAnimator {
         }
 
         set {
-            guard shadowColor != newValue || runningShadowColorAnimator?.needsCurrentTargetUpdate == true else {
-                return
-            }
-
-            // `nil` and `.clear` are the same -- they both are represented by `.white` with an alpha of zero
-            let initialValue: WaveColor
-            if let shadowColor = layer.shadowColor {
-                initialValue = WaveColor(_cgColor: shadowColor)
-            } else {
-                initialValue = WaveColor.clear
-            }
-
-            // Animating to `clear` or `nil` really just animates the alpha component down to zero. Retain the other color components.
-            let targetValue: WaveColor
-            if WaveColor(cgColor: newValue) == .clear {
-                targetValue = WaveColor(_cgColor: shadowColor).withAlphaComponent(0)
-            } else {
-                targetValue = WaveColor(_cgColor: newValue)
-            }
-
-            animate(.shadowColor, from: RGBAComponents(color: initialValue),
-                    to: RGBAComponents(color: targetValue)) { layer, components in
+            let initial = layer.shadowColor ?? WaveColor.clear.cgColor
+            animateColor(.shadowColor, from: initial, to: newValue) { layer, components in
                 layer.shadowColor = components.uiColor.cgColor
             }
         }
@@ -239,6 +179,21 @@ extension LayerAnimator {
 extension LayerAnimator {
 
     // MARK: - Internal
+
+    private func animateColor(
+        _ type: AnimatableProperty,
+        from initialValue: CGColor,
+        to newValue: CGColor,
+        update: @escaping (CALayer, RGBAComponents) -> Void
+    ) {
+        let current = layer.animators[type] as? SpringAnimator<RGBAComponents>
+        let initial = WaveColor(_cgColor: initialValue).rgbaComponents
+        let previous = current?.target ?? initial
+        let target = previous.target(for: WaveColor(_cgColor: newValue))
+        guard target != previous || current?.needsCurrentTargetUpdate == true else { return }
+
+        animate(type, from: initial, to: target, update: update)
+    }
 
     private func animate<T: SpringInterpolatable>(
         _ type: AnimatableProperty,

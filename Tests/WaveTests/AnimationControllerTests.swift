@@ -258,6 +258,48 @@ final class AnimationControllerTests: XCTestCase {
         b.valueChanged = nil
     }
 
+    func testRepeatedClearKeepsTheOriginalFadeAndStaysIdleAfterwards() {
+        let layer = CALayer()
+        let red = WaveColor.red.cgColor
+        layer.backgroundColor = red
+        layer.borderColor = red
+        layer.shadowColor = red
+        #if os(iOS)
+        let view = UIView()
+        view.backgroundColor = .red
+        #endif
+        func clear() {
+            layer.animator.backgroundColor = WaveColor.clear.cgColor
+            layer.animator.borderColor = WaveColor.clear.cgColor
+            layer.animator.shadowColor = WaveColor.clear.cgColor
+            #if os(iOS)
+            view.animator.backgroundColor = .clear
+            #endif
+        }
+        var results = [Bool]()
+        Wave.animate(withSpring: .defaultInteractive, animations: clear) { finished, _ in
+            results.append(finished)
+        }
+        link.tick(dt)
+        for _ in 0..<60 {
+            Wave.animate(withSpring: .defaultInteractive, animations: clear)
+            link.tick(dt)
+        }
+
+        XCTAssertEqual(results, [true])
+        XCTAssertEqual(link.starts, 1)
+        XCTAssertEqual(link.stops, 1)
+        XCTAssertEqual(controller.scheduledAnimationCount, 0)
+
+        // An explicit snap still interrupts a fade to the same color.
+        layer.backgroundColor = red
+        Wave.animate(withSpring: .defaultInteractive, animations: clear)
+        link.tick(dt)
+        Wave.animate(withSpring: .defaultNonAnimated, animations: clear)
+        XCTAssertEqual(controller.scheduledAnimationCount, 0)
+        XCTAssertEqual(layer.backgroundColor?.alpha, 0)
+    }
+
     func testLayerDeallocationCancelsUndampedMotionAndReleasesCompletion() {
         final class Token {}
         weak var owner: CALayer?

@@ -57,6 +57,11 @@ struct RGBAComponents: Equatable {
         self.init(r: r, g: g, b: b, a: a)
     }
 
+    // A fade to clear keeps the destination's RGB. Resolve this before comparing targets.
+    func target(for color: WaveColor) -> RGBAComponents {
+        color == .clear ? RGBAComponents(r: r, g: g, b: b, a: 0) : color.rgbaComponents
+    }
+
     var uiColor: WaveColor {
         WaveColor(red: r, green: g, blue: b, alpha: a)
     }

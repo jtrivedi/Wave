@@ -121,18 +121,13 @@ extension ViewAnimator {
             }
         }
         set {
-            guard backgroundColor != newValue || runningBackgroundColorAnimator?.needsCurrentTargetUpdate == true else {
-                return
-            }
+            let current = runningBackgroundColorAnimator
+            let initial = (view.backgroundColor ?? .clear).rgbaComponents
+            let previous = current?.target ?? initial
+            let target = previous.target(for: newValue)
+            guard target != previous || current?.needsCurrentTargetUpdate == true else { return }
 
-            // `nil` and `.clear` are the same -- they both are represented by `.white` with an alpha of zero.
-            let initialValue = view.backgroundColor ?? .clear
-
-            // Animating to `clear` or `nil` really just animates the alpha component down to zero. Retain the other color components.
-            let targetValue = (newValue == UIColor.clear) ? backgroundColor.withAlphaComponent(0) : newValue
-
-            animate(.backgroundColor, from: RGBAComponents(color: initialValue),
-                    to: RGBAComponents(color: targetValue)) { view, components in
+            animate(.backgroundColor, from: initial, to: target) { view, components in
                 view.backgroundColor = components.uiColor
             }
         }
