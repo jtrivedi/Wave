@@ -14,6 +14,7 @@ The core feature of Wave is that all animations are _re-targetable_, meaning tha
 - [Installation](#installation)
 - [Documentation](#documentation)
 - [Getting Started](#getting-started)
+    - [Using Wave with SwiftUI](#using-wave-with-swiftui)
     - [Block-Based Animation](#block-based-animation)
     - [Property-Based Animation](#property-based-animation)
 - [Example Code](#example-code)
@@ -53,7 +54,23 @@ There’s a full Wave [documentation site](https://jtrivedi.github.io/Wave/) ava
 
 ### Getting Started
 
-There are two ways you can interact with Wave, depending on your needs: the block-based and property-based animations:
+Wave supports both block-based and property-based animations.
+
+#### Using Wave with SwiftUI
+
+If you import both Wave and SwiftUI, `Spring` can be ambiguous. You can specify which one you mean by writing `Wave.Spring` or `SwiftUI.Spring`.
+
+```swift
+import SwiftUI
+import Wave
+
+let spring = Wave.Spring(dampingRatio: 0.72, response: 0.7)
+let offsetAnimator = SpringAnimator<CGPoint>(spring: spring)
+```
+
+`WaveSpring` is an alias for `Wave.Spring`.
+
+The [SwiftUI demo](./Sample%20App/Wave-Sample/Wave-Sample/View%20Controllers/SwiftUIViewController.swift) uses `offsetAnimator.valueChanged` to update the box’s position on each frame.
 
 #### Block-Based Animation
 
