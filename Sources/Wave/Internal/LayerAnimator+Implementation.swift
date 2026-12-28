@@ -179,7 +179,7 @@ extension LayerAnimator {
         from initialValue: T,
         to target: T,
         update: @escaping (CALayer, T) -> Void
-    ) where T.ValueType == T {
+    ) {
         let controller = AnimationController.shared
         let current = layer.animators[type] as? SpringAnimator<T>
         guard current != nil || initialValue != target else { return }

@@ -255,10 +255,10 @@ extension ViewAnimator {
         _ type: AnimatableProperty,
         from initialValue: T,
         to target: T,
-        velocity: T.VelocityType? = nil,
+        velocity: T? = nil,
         currentValue: T? = nil,
         update: @escaping (UIView, T) -> Void
-    ) where T.ValueType == T {
+    ) {
         let controller = AnimationController.shared
         let current = view.animators[type] as? SpringAnimator<T>
         let parameters = controller.currentAnimationParameters

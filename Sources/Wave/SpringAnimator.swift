@@ -13,7 +13,7 @@ public class SpringAnimator<T: SpringInterpolatable>: AnimatorProviding {
         /**
          Indicates the animation has fully completed.
          */
-        case finished(at: T.ValueType)
+        case finished(at: T)
 
         /**
          Indicates that the animation's `target` value was changed in-flight (i.e. while the animation was running).
@@ -21,7 +21,7 @@ public class SpringAnimator<T: SpringInterpolatable>: AnimatorProviding {
          - parameter from: The previous `target` value of the animation.
          - parameter to: The new `target` value of the animation.
          */
-        case retargeted(from: T.ValueType, to: T.ValueType)
+        case retargeted(from: T, to: T)
     }
 
     /**
@@ -48,7 +48,7 @@ public class SpringAnimator<T: SpringInterpolatable>: AnimatorProviding {
      
      `value` needs to be set to a non-nil value before the animation can start.
      */
-    public var value: T.ValueType? {
+    public var value: T? {
         get { currentValue }
         set {
             if newValue != currentValue { hasPendingEdits = true }
@@ -61,7 +61,7 @@ public class SpringAnimator<T: SpringInterpolatable>: AnimatorProviding {
      
      You may modify this value while the animation is in-flight to "retarget" to a new target value.
      */
-    public var target: T.ValueType? {
+    public var target: T? {
         didSet {
             guard state == .running, let old = oldValue, let new = target, old != new else { return }
             beginRun()
@@ -74,7 +74,7 @@ public class SpringAnimator<T: SpringInterpolatable>: AnimatorProviding {
      
      If animating a view's `center` or `frame` with a gesture, you may want to set `velocity` to the gesture's final velocity on touch-up.
      */
-    public var velocity: T.VelocityType {
+    public var velocity: T {
         get { currentVelocity }
         set {
             // Supplying a velocity, including zero, is an explicit handoff.
@@ -86,7 +86,7 @@ public class SpringAnimator<T: SpringInterpolatable>: AnimatorProviding {
     /**
      The callback block to call when the animation's `value` changes as it executes. Use the `currentValue` to drive your application's animations.
      */
-    public var valueChanged: ((_ currentValue: T.ValueType) -> Void)?
+    public var valueChanged: ((_ currentValue: T) -> Void)?
 
     /**
      The completion block to call when the animation either finishes, or "re-targets" to a new target value.
@@ -101,17 +101,12 @@ public class SpringAnimator<T: SpringInterpolatable>: AnimatorProviding {
      */
     public var mode: AnimationMode = .animated
 
-    /**
-     Whether the values returned in `valueChanged` should be integralized to the screen's pixel boundaries.
-     This helps prevent drawing frames between pixels, causing aliasing issues.
-     
-     Note: Enabling `integralizeValues` effectively quantizes `value`, so don't use this for values that are supposed to be continuous.
-     */
-    public var integralizeValues: Bool = false
+    // Build the component list once, even when springComponents is computed.
+    private let components = T.springComponents
 
     // Only client edits since the last frame renew the clock on start().
-    private var currentValue: T.ValueType?
-    private var currentVelocity: T.VelocityType
+    private var currentValue: T?
+    private var currentVelocity: T
     private var hasPendingEdits = false
 
     private var removeFromOwner: (() -> Void)?
@@ -156,7 +151,7 @@ public class SpringAnimator<T: SpringInterpolatable>: AnimatorProviding {
      - parameter value: The initial, starting value of the animation.
      - parameter target: The target value of the animation.
      */
-    public init(spring: Spring, value: T.ValueType? = nil, target: T.ValueType? = nil) {
+    public init(spring: Spring, value: T? = nil, target: T? = nil) {
         self.currentValue = value
         self.target = target
         self.currentVelocity = .zero
@@ -175,12 +170,12 @@ public class SpringAnimator<T: SpringInterpolatable>: AnimatorProviding {
         start(displayedValue: nil)
     }
 
-    func start(displayedValue: T.ValueType?) {
+    func start(displayedValue: T?) {
         if state != .running || hasPendingEdits { beginRun() }
 
         // Geometry setters can skip the initial write when the value is already on screen.
         let controller = AnimationController.shared
-        if displayedValue != value || integralizeValues || mode == .nonAnimated ||
+        if displayedValue != value || mode == .nonAnimated ||
             spring.response == 0 || (runningTime ?? 0) >= settlingTime {
             controller.withoutImplicitAnimations {
                 updateAnimation(dt: .zero)
@@ -214,7 +209,7 @@ public class SpringAnimator<T: SpringInterpolatable>: AnimatorProviding {
         }
     }
 
-    private func finish(at value: T.ValueType?) {
+    private func finish(at value: T?) {
         guard state == .running else { return }
 
         // The completion can start the next run synchronously. Finish this one first.
@@ -255,7 +250,7 @@ public class SpringAnimator<T: SpringInterpolatable>: AnimatorProviding {
     // The controller can keep a spring alive longer than its view or layer.
     func setPropertyCallbacks<Owner: AnyObject>(
         for owner: Owner,
-        update: @escaping (Owner, T.ValueType) -> Void,
+        update: @escaping (Owner, T) -> Void,
         onFinish: @escaping (Owner) -> Void
     ) {
         valueChanged = { [weak owner, weak self] value in
@@ -273,10 +268,10 @@ public class SpringAnimator<T: SpringInterpolatable>: AnimatorProviding {
     }
 
     func animate(
-        to target: T.ValueType,
+        to target: T,
         with settings: AnimationController.AnimationParameters,
-        velocity: T.VelocityType? = nil,
-        displayedValue: T.ValueType? = nil
+        velocity: T? = nil,
+        displayedValue: T? = nil
     ) {
         // A repeated animated write leaves the original run and its completion alone.
         if state == .running, self.target == target, settings.mode == .animated,
@@ -326,9 +321,8 @@ public class SpringAnimator<T: SpringInterpolatable>: AnimatorProviding {
             guard let elapsed = frameDuration(dt: dt, frameTarget: frameTarget) else { return }
             runningTime? += elapsed
 
-            (position, currentVelocity) = T.updateValue(
-                spring: spring, value: position, target: target, velocity: currentVelocity, dt: elapsed
-            )
+            let step = SpringStep(spring, dt: elapsed)
+            (position, currentVelocity) = components.advance(step, position, target, currentVelocity)
         } else {
             currentVelocity = .zero
         }
@@ -340,7 +334,7 @@ public class SpringAnimator<T: SpringInterpolatable>: AnimatorProviding {
 
         // A callback can restart or retarget the spring before this frame returns.
         let frameRunID = runID
-        valueChanged?(integralizeValues ? result.scaledIntegral : result)
+        valueChanged?(result)
         if finished, runID == frameRunID, self.target == target {
             finish(at: target)
         }
@@ -361,7 +355,6 @@ SpringAnimator<\(T.self)>(
     velocity: \(String(describing: velocity))
 
     mode: \(mode)
-    integralizeValues: \(integralizeValues)
 
     callback: \(String(describing: valueChanged))
     completion: \(String(describing: completion))

@@ -314,24 +314,28 @@ final class FrameTimeTests: XCTestCase {
         XCTAssertEqual(animator.runningTime!, 3 * dt, accuracy: 1e-8)
     }
 
-    private struct CountedStep: SpringInterpolatable {
-        var scaledIntegral: Self { self }
-
-        static func updateValue(spring: Spring, value: CGFloat, target: CGFloat,
-                                velocity: CGFloat, dt: TimeInterval) -> (value: CGFloat, velocity: CGFloat) {
-            (value + dt, velocity + 1)
+    private struct CountedValue: SpringInterpolatable {
+        var position: CGFloat {
+            didSet { updates += 1 }
         }
+        private(set) var updates = 0
+
+        static var zero: Self { Self(position: 0) }
+        static var springComponents: Components { [\.position] }
     }
 
     func testEachFrameAdvancesAndPublishesOnceEvenAfterALongGap() {
-        let animator = SpringAnimator<CountedStep>(spring: release, value: 0, target: 1)
+        let animator = SpringAnimator<CountedValue>(spring: release, value: .zero, target: CountedValue(position: 1))
         var calls = 0
         animator.valueChanged = { _ in calls += 1 }
         let dt = 1.0 / 120
         animator.updateAnimation(dt: dt, frameTarget: 100)
         animator.updateAnimation(dt: dt, frameTarget: 3700)
-        XCTAssertEqual(animator.velocity, 2)
-        XCTAssertEqual(animator.value!, dt + 0.25, accuracy: 1e-8)
+
+        let expected = CGFloat.updateValue(spring: release, value: 0, target: 1, velocity: 0, dt: dt + 0.25)
+        XCTAssertEqual(animator.value?.updates, 2)
+        XCTAssertEqual(animator.value!.position, expected.value, accuracy: 1e-8)
+        XCTAssertEqual(animator.velocity.position, expected.velocity, accuracy: 1e-8)
         XCTAssertEqual(calls, 2)
     }
 }
