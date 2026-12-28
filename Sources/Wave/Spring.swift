@@ -14,7 +14,7 @@ public typealias WaveSpring = Spring
 /**
  `Spring` determines the timing curve and settling duration of an animation.
  
- Springs are created by providing a `dampingRatio` greater than zero, and _either_ a `response` or `stiffness` value. See the initializers ``init(dampingRatio:response:mass:)`` and ``init(dampingRatio:stiffness:mass:)`` for usage information.
+ Springs are created by providing a `dampingRatio` greater than or equal to zero, and _either_ a `response` or `stiffness` value. See the initializers ``init(dampingRatio:response:mass:)`` and ``init(dampingRatio:stiffness:mass:)`` for usage information.
  */
 public class Spring: Equatable {
 
@@ -51,12 +51,15 @@ public class Spring: Equatable {
      */
     public let settlingDuration: TimeInterval
 
+    /// Undamped natural frequency in radians per second.
+    let angularFrequency: CGFloat
+
     private static let DefaultSettlingPercentage = 0.0001
 
     // MARK: - Spring Initialization
 
     /**
-     Creates a spring with the given damping ratio and frequency response.
+     Creates a spring with the given damping ratio and stiffness.
      
      - parameter dampingRatio: The amount of oscillation the spring will exhibit (i.e. "springiness").
      A value of `1.0` (critically damped) will cause the spring to smoothly reach its target value without any oscillation.
@@ -70,15 +73,16 @@ public class Spring: Equatable {
      */
     public init(dampingRatio: CGFloat, stiffness: CGFloat, mass: CGFloat = 1.0) {
         precondition(stiffness > 0)
-        precondition(dampingRatio > 0)
+        precondition(dampingRatio >= 0)
+        precondition(mass > 0)
 
         self.dampingRatio = dampingRatio
         self.stiffness = stiffness
         self.mass = mass
-        self.response = Spring.response(stiffness: stiffness, mass: mass)
-
-        self.dampingCoefficient = Spring.dampingCoefficient(dampingRatio: dampingRatio, response: response, mass: mass)
-        self.settlingDuration = Spring.settlingTime(dampingRatio: dampingRatio, stiffness: stiffness, mass: mass)
+        self.angularFrequency = sqrt(stiffness / mass)
+        self.response = 2 * .pi / angularFrequency
+        self.dampingCoefficient = response == 0 ? 0 : 2 * mass * dampingRatio * angularFrequency
+        self.settlingDuration = Spring.settlingTime(dampingRatio: dampingRatio, angularFrequency: angularFrequency)
     }
 
     /**
@@ -98,17 +102,16 @@ public class Spring: Equatable {
     public init(dampingRatio: CGFloat, response: CGFloat, mass: CGFloat = 1.0) {
         precondition(dampingRatio >= 0)
         precondition(response >= 0)
+        precondition(mass > 0)
 
         self.dampingRatio = dampingRatio
-        self.response = response
-
         self.mass = mass
-        self.stiffness = Spring.stiffness(response: response, mass: mass)
-
-        let unbandedDampingCoefficient = Spring.dampingCoefficient(dampingRatio: dampingRatio, response: response, mass: mass)
-        self.dampingCoefficient = rubberband(value: unbandedDampingCoefficient, range: 0...60, interval: 15)
-
-        self.settlingDuration = Spring.settlingTime(dampingRatio: dampingRatio, stiffness: stiffness, mass: mass)
+        self.angularFrequency = 2 * .pi / response
+        // A period too short to represent its frequency is effectively instantaneous.
+        self.response = angularFrequency.isInfinite ? 0 : response
+        self.stiffness = angularFrequency * angularFrequency * mass
+        self.dampingCoefficient = self.response == 0 ? 0 : 2 * mass * dampingRatio * angularFrequency
+        self.settlingDuration = Spring.settlingTime(dampingRatio: dampingRatio, angularFrequency: angularFrequency)
     }
 
     // MARK: - Default Springs
@@ -125,47 +128,35 @@ public class Spring: Equatable {
     // MARK: - Equatable
 
     public static func == (lhs: Spring, rhs: Spring) -> Bool {
-        // The response initializer softens high damping. Two springs with the
-        // same nominal inputs can therefore have different equations of motion.
-        lhs.dampingRatio == rhs.dampingRatio && lhs.response == rhs.response &&
-            lhs.mass == rhs.mass && lhs.dampingCoefficient == rhs.dampingCoefficient
+        lhs.dampingRatio == rhs.dampingRatio && lhs.response == rhs.response && lhs.mass == rhs.mass
     }
 
-    static func stiffness(response: CGFloat, mass: CGFloat) -> CGFloat {
-        pow(2.0 * .pi / response, 2.0) * mass
-    }
+    // MARK: - Settling
 
-    static func response(stiffness: CGFloat, mass: CGFloat) -> CGFloat {
-        (2.0 * .pi) / undampedNaturalFrequency(stiffness: stiffness, mass: mass)
-    }
+    private static func settlingTime(dampingRatio: CGFloat, angularFrequency: CGFloat) -> TimeInterval {
+        // Preserve the placeholder duration for non-animated springs.
+        if angularFrequency.isInfinite { return 1 }
+        if dampingRatio == 0 { return .infinity }
 
-    static func dampingCoefficient(dampingRatio: CGFloat, response: CGFloat, mass: CGFloat) -> CGFloat {
-        dampingRatio == 0 ? 0 : 4.0 * .pi * dampingRatio * mass / response
-    }
+        let decayTime = -log(DefaultSettlingPercentage) / angularFrequency
+        // Allow for the linear term in a critically damped spring.
+        let criticalDuration = 1.25 * decayTime
 
-    static let logOfSettlingPercentage = log(Spring.DefaultSettlingPercentage)
-
-    static func settlingTime(dampingRatio: CGFloat, stiffness: CGFloat, mass: CGFloat) -> CGFloat {
-        if stiffness == .infinity {
-            // A non-animated mode (i.e. a `response` of 0) results in a stiffness of infinity, and a settling time of 0.
-            // We need the settling time to be non-zero such that the display link stays alive.
-            return 1.0
+        if dampingRatio < 1 {
+            // Near critical damping the decay estimate can cut off the first approach.
+            // Allow time for the first peak from rest, up to the critical duration.
+            let firstPeak = .pi / (angularFrequency * sqrt(1 - dampingRatio * dampingRatio))
+            return max(decayTime / dampingRatio, min(firstPeak, criticalDuration))
         }
 
-        if dampingRatio >= 1.0 {
-            let criticallyDampedSettlingTime = settlingTime(dampingRatio: 1.0 - .ulpOfOne, stiffness: stiffness, mass: mass)
-            return criticallyDampedSettlingTime * 1.25
-        }
-
-        let undampedNaturalFrequency = Spring.undampedNaturalFrequency(stiffness: stiffness, mass: mass) // ωn
-        return (-1 * (logOfSettlingPercentage / (dampingRatio * undampedNaturalFrequency)))
+        // Above critical damping the slower of the two exponentials sets the pace.
+        return criticalDuration * (dampingRatio + overdampedRoot(dampingRatio))
     }
 
-    static func undampedNaturalFrequency(stiffness: CGFloat, mass: CGFloat) -> CGFloat {
-        // ωn
-        sqrt(stiffness / mass)
+    static func overdampedRoot(_ ratio: CGFloat) -> CGFloat {
+        // Factor ζ² - 1 to avoid squaring a very large damping ratio.
+        sqrt(ratio - 1) * sqrt(ratio + 1)
     }
-
 }
 
 extension Spring: CustomStringConvertible {

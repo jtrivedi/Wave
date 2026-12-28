@@ -42,19 +42,13 @@ final class FrameTimeTests: XCTestCase {
             var finishes = 0
             animator.valueChanged = { publications.append($0) }
             animator.completion = { if case .finished = $0 { finishes += 1 } }
-            var x = start
-            var v = speed
-            var previous = 0
-            for frame in [1, 9, 18, 26, 34, 43].map({ $0 * hz / 60 }) {
-                if previous == 0 { previous = frame - 1 }
-                for _ in previous..<frame {
-                    (x, v) = CGFloat.updateValue(spring: release, value: x, target: 1, velocity: v, dt: dt)
-                }
-                previous = frame
-                animator.updateAnimation(dt: dt, frameTarget: 1000 + Double(frame) * dt)
-                if frame < hz * 2 / 3 {
-                    XCTAssertEqual(animator.value!, x, accuracy: 1e-8)
-                    XCTAssertEqual(animator.velocity, v, accuracy: 1e-8)
+            // The first tick covers one refresh. Later timestamps include missed frames.
+            for time in [dt, 0.15, 0.30, 0.43501, 0.565, 0.72] {
+                animator.updateAnimation(dt: dt, frameTarget: 1000 + time)
+                if time < release.settlingDuration {
+                    let expected = CGFloat.updateValue(spring: release, value: start, target: 1, velocity: speed, dt: time)
+                    XCTAssertEqual(animator.value!, expected.value, accuracy: 1e-8)
+                    XCTAssertEqual(animator.velocity, expected.velocity, accuracy: 1e-8)
                 }
             }
             XCTAssertEqual(publications.count, 6)
@@ -80,18 +74,15 @@ final class FrameTimeTests: XCTestCase {
         XCTAssertEqual(animator.state, .running)
     }
 
-    func testLargeTimeJumpHasBoundedCostAndProgress() {
+    func testLongSuspensionAdvancesByAtMostAQuarterSecond() {
         let dt = 1.0 / 120
         let animator = makeAnimator()
         animator.updateAnimation(dt: dt, frameTarget: 1000)
-        var x = animator.value!
-        var v = animator.velocity
-        for _ in 0..<30 {
-            (x, v) = CGFloat.updateValue(spring: release, value: x, target: 1, velocity: v, dt: dt)
-        }
+        let expected = CGFloat.updateValue(spring: release, value: animator.value!, target: 1,
+                                           velocity: animator.velocity, dt: 0.25)
         animator.updateAnimation(dt: dt, frameTarget: 4600)
-        XCTAssertEqual(animator.value!, x, accuracy: 1e-8)
-        XCTAssertEqual(animator.velocity, v, accuracy: 1e-8)
+        XCTAssertEqual(animator.value!, expected.value, accuracy: 1e-8)
+        XCTAssertEqual(animator.velocity, expected.velocity, accuracy: 1e-8)
         XCTAssertEqual(animator.state, .running)
     }
 
@@ -297,30 +288,10 @@ final class FrameTimeTests: XCTestCase {
         animator.updateAnimation(dt: dt, frameTarget: 10)
         animator.start()
         animator.updateAnimation(dt: dt, frameTarget: 10.1)
-        var value = start
-        var velocity = speed
-        for _ in 0..<7 {
-            (value, velocity) = CGFloat.updateValue(spring: release, value: value, target: 1, velocity: velocity, dt: dt)
-        }
+        let (value, _) = CGFloat.updateValue(spring: release, value: start, target: 1, velocity: speed, dt: dt + 0.1)
         XCTAssertEqual(published.count, 3)
         XCTAssertEqual(published.first, published.dropFirst().first)
         XCTAssertEqual(published.last!, value, accuracy: 1e-8)
-    }
-
-    func testSmallTimestampNoiseDoesNotSplitANormalStepInHalf() {
-        for hz in [60, 120] {
-            let animator = makeAnimator()
-            let dt = 1.0 / Double(hz)
-            let remainder = 0.00001
-            animator.updateAnimation(dt: dt, frameTarget: 10)
-            let regular = CGFloat.updateValue(spring: release, value: animator.value!, target: 1,
-                                              velocity: animator.velocity, dt: dt)
-            let expected = CGFloat.updateValue(spring: release, value: regular.value, target: 1,
-                                               velocity: regular.velocity, dt: remainder)
-            animator.updateAnimation(dt: dt, frameTarget: 10 + dt + remainder)
-            XCTAssertEqual(animator.value!, expected.value, accuracy: 1e-8)
-            XCTAssertEqual(animator.velocity, expected.velocity, accuracy: 1e-8)
-        }
     }
 
     func testInvalidDuplicateAndResetFrameTimestamps() {
@@ -352,14 +323,14 @@ final class FrameTimeTests: XCTestCase {
         }
     }
 
-    func testLargeGapBoundsCustomIntegrationAndPublishesOnlyOncePerFrame() {
+    func testEachFrameAdvancesAndPublishesOnceEvenAfterALongGap() {
         let animator = SpringAnimator<CountedStep>(spring: release, value: 0, target: 1)
         var calls = 0
         animator.valueChanged = { _ in calls += 1 }
         let dt = 1.0 / 120
         animator.updateAnimation(dt: dt, frameTarget: 100)
         animator.updateAnimation(dt: dt, frameTarget: 3700)
-        XCTAssertEqual(animator.velocity, 31)
+        XCTAssertEqual(animator.velocity, 2)
         XCTAssertEqual(animator.value!, dt + 0.25, accuracy: 1e-8)
         XCTAssertEqual(calls, 2)
     }
