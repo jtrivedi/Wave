@@ -11,6 +11,9 @@ import QuartzCore
 /// Animates supported view and layer properties on the main thread.
 public class Wave {
 
+    /// The same spring as `WaveSpring`, available as `Wave.Spring` alongside SwiftUI.
+    public typealias Spring = WaveSpring
+
     // MARK: - Block-Based Animation
 
     /**
