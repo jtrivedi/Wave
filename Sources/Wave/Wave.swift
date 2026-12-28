@@ -11,6 +11,9 @@ import QuartzCore
 /// Animates supported view and layer properties on the main thread.
 public class Wave {
 
+    /// Lets you write `Wave.Spring` when you also import SwiftUI.
+    public typealias Spring = WaveSpring
+
     // MARK: - Block-Based Animation
 
     /**

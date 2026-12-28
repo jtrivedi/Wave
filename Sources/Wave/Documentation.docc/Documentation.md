@@ -4,7 +4,7 @@ Wave is a spring-based animation library for iOS. It makes it easy to create flu
 
 The core feature of Wave is that all animations are _re-directable_, meaning that you can change the animation's target value in-flight, and it will gracefully start animating to the new target.
 
-If you also import SwiftUI, you can refer to Wave’s `Spring` as `WaveSpring`.
+SwiftUI also defines a `Spring` type. Use `Wave.Spring` or `SwiftUI.Spring` to specify which one you mean.
 
 #### Example Usage
 

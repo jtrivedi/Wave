@@ -11,7 +11,7 @@ import Wave
 
 struct SwiftUIView: View {
 
-    let offsetAnimator = SpringAnimator<CGPoint>(spring: Spring(dampingRatio: 0.72, response: 0.7))
+    let offsetAnimator = SpringAnimator<CGPoint>(spring: Wave.Spring(dampingRatio: 0.72, response: 0.7))
 
     @State var boxOffset: CGPoint = .zero
 
