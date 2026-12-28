@@ -176,6 +176,34 @@ final class AnimationControllerTests: XCTestCase {
         XCTAssertEqual(controller.scheduledAnimationCount, 0)
     }
 
+    func testSharedLinkStopsWhenTheLastSpringSettles() {
+        func start(_ spring: Spring) -> SpringAnimator<CGFloat> {
+            let animator = SpringAnimator<CGFloat>(spring: spring, value: 0, target: 1)
+            animator.start()
+            return animator
+        }
+
+        let overdamped = Spring(dampingRatio: 2, response: 0.06)
+        weak var fast: SpringAnimator<CGFloat>?
+        weak var slow: SpringAnimator<CGFloat>?
+        fast = start(Spring(dampingRatio: 1, response: 0.001))
+        slow = start(overdamped)
+        XCTAssertEqual(controller.scheduledAnimationCount, 2)
+
+        link.tick(dt)
+        XCTAssertNil(fast)
+        XCTAssertNotNil(slow)
+        XCTAssertEqual(controller.scheduledAnimationCount, 1)
+        XCTAssertEqual(link.starts, 1)
+        XCTAssertEqual(link.stops, 0)
+
+        for _ in 0..<Int(overdamped.settlingDuration / dt) { link.tick(dt) }
+        XCTAssertNil(slow)
+        XCTAssertEqual(controller.scheduledAnimationCount, 0)
+        XCTAssertEqual(link.starts, 1)
+        XCTAssertEqual(link.stops, 1)
+    }
+
     func testCancelledAnimatorStaysInactiveOnTheNextTick() {
         let animator = SpringAnimator<CGFloat>(spring: .defaultAnimated, value: 0, target: 1)
         var count = 0
@@ -344,7 +372,11 @@ final class AnimationControllerTests: XCTestCase {
         a.valueChanged = nil
         b.valueChanged = nil
     }
+}
 
+// MARK: - Property animations and callbacks
+
+extension AnimationControllerTests {
     func testRepeatedClearKeepsTheOriginalFadeAndStaysIdleAfterwards() {
         let layer = CALayer()
         let red = WaveColor.red.cgColor

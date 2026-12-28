@@ -53,9 +53,11 @@ final class SpringTests: XCTestCase {
 
     func testStiffnessAndResponseAreInversesForNonUnitMass() {
         for mass: CGFloat in [0.25, 1, 4] {
-            let byPeriod = Spring(dampingRatio: 0.6, response: 0.8, mass: mass)
+            // A short period exercises the range where damping used to be softened.
+            let byPeriod = Spring(dampingRatio: 0.6, response: 0.06, mass: mass)
             let byStiffness = Spring(dampingRatio: 0.6, stiffness: byPeriod.stiffness, mass: mass)
-            XCTAssertEqual(byStiffness.response, byPeriod.response, accuracy: 1e-10)
+            XCTAssertEqual(byStiffness, byPeriod)
+            XCTAssertEqual(byPeriod.dampingCoefficient, 2 * byPeriod.dampingRatio * sqrt(byPeriod.stiffness * mass), accuracy: 1e-10)
             XCTAssertEqual(byStiffness.dampingCoefficient, byPeriod.dampingCoefficient, accuracy: 1e-10)
             XCTAssertEqual(byStiffness.settlingDuration, byPeriod.settlingDuration, accuracy: 1e-10)
 
@@ -67,11 +69,14 @@ final class SpringTests: XCTestCase {
         }
     }
 
-    func testZeroResponseSpring() throws {
-        let zeroResponseSpring = Spring(dampingRatio: 1.0, response: 0.0)
-        XCTAssertEqual(zeroResponseSpring.response, 0)
-        XCTAssertEqual(zeroResponseSpring.stiffness, .infinity)
-        XCTAssertEqual(zeroResponseSpring.settlingDuration, 1.0)
+    func testZeroResponseSpring() {
+        for ratio: CGFloat in [0, 1] {
+            let spring = Spring(dampingRatio: ratio, response: 0)
+            XCTAssertEqual(spring.response, 0)
+            XCTAssertEqual(spring.stiffness, .infinity)
+            XCTAssertEqual(spring.dampingCoefficient, 0)
+            XCTAssertEqual(spring.settlingDuration, 1)
+        }
     }
 
     func testAnimationModeSelectsSpring() {
@@ -370,36 +375,14 @@ final class SpringTests: XCTestCase {
         XCTAssertEqual(a, b)
     }
 
-    func testEqualityIncludesTheDampingAppliedToMotion() {
-        let byResponse = Spring(dampingRatio: 1, response: 0.2)
-        let byStiffness = Spring(dampingRatio: 1, stiffness: byResponse.stiffness)
-        XCTAssertEqual(byResponse.response, byStiffness.response)
-        XCTAssertNotEqual(byResponse.dampingCoefficient, byStiffness.dampingCoefficient)
-        XCTAssertNotEqual(byResponse, byStiffness)
-
-        let immediate = Spring(dampingRatio: 0, response: 0)
-        XCTAssertEqual(immediate, immediate)
-        XCTAssertEqual(immediate.dampingCoefficient, 0)
-    }
-
-    func testSpringCalculationPerformance() throws {
-        // This is an example of a performance test case.
-        self.measure {
-            let spring = Spring(dampingRatio: 0.15, response: 10)
-            let scalarAnimator = SpringAnimator<CGFloat>(spring: spring, value: 0, target: 100)
-            // 97 seconds
-            let settlingDuration = spring.settlingDuration
-
-            // 5863 frames at 60fps
-            let frames = Int(settlingDuration * 60)
-
-            // Executes 5863 frames in 0.004 seconds (4ms)
-            // or 1,465,750 spring calculations per second
-            //
-            for _ in 0...frames {
-                scalarAnimator.updateAnimation(dt: dt)
+    func testSpringCalculationPerformance() {
+        let spring = Spring(dampingRatio: 0.15, response: 10)
+        let frames = Int(ceil(spring.settlingDuration / dt))
+        measure {
+            let animator = SpringAnimator<CGFloat>(spring: spring, value: 0, target: 100)
+            for _ in 0..<frames {
+                animator.updateAnimation(dt: dt)
             }
         }
     }
-
 }

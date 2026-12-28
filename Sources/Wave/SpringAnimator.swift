@@ -311,7 +311,7 @@ public class SpringAnimator<T: SpringInterpolatable>: AnimatorProviding {
             }
         }
         previousFrameTarget = frameTarget
-        return min(elapsed, 0.25) // Bound the work after a long suspension.
+        return min(elapsed, 0.25) // Limit how far the animation jumps after a long suspension.
     }
 
     func updateAnimation(dt: TimeInterval, frameTarget: TimeInterval? = nil) {
@@ -326,15 +326,9 @@ public class SpringAnimator<T: SpringInterpolatable>: AnimatorProviding {
             guard let elapsed = frameDuration(dt: dt, frameTarget: frameTarget) else { return }
             runningTime? += elapsed
 
-            // Count whole steps plus any remainder, ignoring timestamp rounding.
-            let interval = clip(value: dt, lower: 1.0 / 120, upper: 1.0 / 60)
-            let steps = max(1, Int(ceil(elapsed / interval - 1e-6)))
-            var speed = velocity
-            for index in 0..<steps {
-                let step = index == steps - 1 ? elapsed - Double(index) * interval : interval
-                (position, speed) = T.updateValue(spring: spring, value: position, target: target, velocity: speed, dt: step)
-            }
-            currentVelocity = speed
+            (position, currentVelocity) = T.updateValue(
+                spring: spring, value: position, target: target, velocity: currentVelocity, dt: elapsed
+            )
         } else {
             currentVelocity = .zero
         }
